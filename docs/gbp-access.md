@@ -26,29 +26,81 @@ Listing facts worth having to hand, read from the profile on 2026-12-19:
 | Owner | Funmilayo Whitaker, `newpointhealthcare@gmail.com` |
 | Primary owner | "Jennifer", `jenniferarik@gmail.com` (can transfer; unrelated to API access) |
 
-## 2. Ask Google to switch on the Business Profile API
+## 2. Ask Google to switch on the Business Profile API — SUBMITTED 2026-12-19
 
-Google keeps this API off until a business asks. Done by Samuel, from the Google account
-that owns the **newpoint-marketing** Google Cloud project (the one used for Search Console).
+**Nothing to do. Do not submit a second request.** Google's page is explicit: "please
+submit only one request. Creating multiple cases for the same project may result in
+delayed processing times."
 
-1. Open https://console.cloud.google.com, select the project **newpoint-marketing**.
-2. **APIs & Services → Library**: enable **My Business Account Management API**,
-   **My Business Business Information API** and **Google My Business API**.
-3. Fill in Google's access request form (search "Business Profile APIs access request" or
-   go to https://developers.google.com/my-business/content/prereqs and follow "Request
-   access"). Use these answers:
-   - Business name: Newpoint Healthcare Services, LLC
-   - Website: https://www.newpointnp.com
-   - Google Cloud project: newpoint-marketing (the project id shown in the console)
-   - Contact email: newpointhealthcare@gmail.com (the account that owns the listing)
-   - Use case: "Single-location healthcare practice. We will read our own Google reviews
-     into our staff CRM and post replies that a staff member has approved. One location,
-     a few reviews a month, no resale, no third parties."
-4. Google answers by email, usually within one to two weeks. Forward the answer to Koret.
+| | |
+|---|---|
+| **Support case ID** | `5-0325000041923` |
+| Submitted | 2026-12-19, by Koret over CDP, signed in as `newpointhealthcare@gmail.com` |
+| Google's stated review time | 7–10 business days |
+| Answer arrives | by email to `newpointhealthcare@gmail.com` — forward it to Koret |
+
+### The Cloud project, which did not exist until now
+
+This doc used to say "select the project **newpoint-marketing** (the one used for Search
+Console)". There was no such project, on any account — Search Console is not a Cloud
+project, so nothing had ever been created. It exists now, on the practice's own account,
+because Google requires the applying email to be an owner or manager on the listing:
+
+| | |
+|---|---|
+| Project name | `newpoint-marketing` |
+| **Project ID** | `newpoint-marketing-518212` |
+| **Project number** | `1087439500477` (this is what the application form asks for) |
+| Owner | `newpointhealthcare@gmail.com` |
+
+### APIs enabled
+
+- **My Business Account Management API** — enabled 2026-12-19.
+- **My Business Business Information API** — enabled 2026-12-19.
+- **Google My Business API (v4.9)** — *cannot* be enabled yet. Its Library page fails to
+  load outright; Google keeps v4.9 hidden until the allowlist request is approved. This
+  is the one that carries Reviews, so it is the one the case above is really for.
+
+### Answers given on the form
+
+The form is not the generic contact form. It is a six-step wizard at
+`https://support.google.com/business/workflow/16726127`, reached from
+`https://support.google.com/business/contact/api_default` → "Application For Basic API
+Access" → "Apply for Google Business Profile API access".
+
+| Question | Answer given |
+|---|---|
+| Google Cloud project number | `1087439500477` |
+| Company website | `https://www.newpointnp.com` |
+| How did you hear about this form? | Google's Business Profile APIs documentation, Prerequisites page |
+| Primary reason for seeking access | To read and reply to reviews on our own single Business Profile |
+| GBP verified for 60 days? | **Yes** — see the evidence below |
+| Already have an allowlisted project? | **No** |
+
+"Verified for 60 days" was answered Yes on evidence, not assumption: Business Profile
+Manager reports the location as **Verified** and the account as "100% verified", and the
+listing's only rating is dated **Sep 5, 2025** — more than a year of history.
+
+### Checking the status without asking anyone
+
+Google: quota of 0 QPM means not approved, 300 QPM means approved.
+`https://console.cloud.google.com/apis/api/mybusinessaccountmanagement.googleapis.com/quotas?project=newpoint-marketing-518212`
+already reads **300 QPM** for Account Management, which is the newer v1 surface. Treat the
+v4.9 Library page loading at all as the real signal that the case was approved.
+
+### Other facts read from Business Profile Manager on 2026-12-19
+
+- The account manages **one** business only. The Fairless Hills, PA listing that shows in
+  Google's AI Overview is **not** in this account — so it is either someone else's record
+  of the practice or a duplicate nobody here controls. Still unresolved.
+- Store code `00334767812533621498`.
+- The one rating (Katie, Sep 5 2025, no text) has **never been replied to**.
+- There is **1 pending "Google update"** on the profile — a change Google wants to make
+  that nobody has accepted or rejected. Worth looking at.
 
 ## 3. One-time sign-in (Koret does this, after 1 and 2)
 
-Koret creates an OAuth client in the same cloud project, signs in once as
+Koret creates an OAuth client in **`newpoint-marketing-518212`**, signs in once as
 **newpointhealthcare@gmail.com** — the account that actually holds the listing; signing in
 as omanager167 grants access to nothing — and stores the resulting key in Trigger.dev. Google shows an "unverified app" warning during
 that sign-in; that is expected for a private, single-business app and is clicked through.
