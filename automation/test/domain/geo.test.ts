@@ -88,7 +88,15 @@ describe("answer analysis", () => {
 });
 
 describe("auditSchema", () => {
-  const clinic = { "@context": "https://schema.org", "@type": "MedicalClinic", name: "Newpoint", medicalSpecialty: "Psychiatric" };
+  /** A complete clinic node. It carries `address`: confirmed 2026-12-19, and
+      the audit now flags a clinic that LACKS one. */
+  const clinic = {
+    "@context": "https://schema.org",
+    "@type": "MedicalClinic",
+    name: "Newpoint",
+    medicalSpecialty: "Psychiatric",
+    address: { "@type": "PostalAddress", streetAddress: "6 Colonial Lake Drive, Suite D" },
+  };
 
   it("flags forbidden types and areaServed on Person, wherever they sit", () => {
     const { items } = auditSchema([
@@ -118,6 +126,7 @@ describe("auditSchema", () => {
 
   it("asks for medicalSpecialty when the clinic lacks it, and reports nothing for a complete site", () => {
     expect(auditSchema([{ url: "https://newpointnp.com/", blocks: [{ "@type": "MedicalClinic" }] }]).items.map((i) => i.target)).toEqual([
+      "restore the MedicalClinic address on /",
       "add medicalSpecialty to MedicalClinic",
     ]);
     expect(auditSchema([{ url: "https://newpointnp.com/", blocks: [clinic] }]).items).toEqual([]);
@@ -133,7 +142,10 @@ describe("auditSchema", () => {
       expect(target).not.toMatch(/^add .*(address|hasCredential|identifier|npi|Physician|areaServed)/i);
     }
     const clinicAdvice = items.find((i) => i.target === "add MedicalClinic to every page")?.rationale ?? "";
-    expect(clinicAdvice).toContain("Leave address out");
+    // The advice REVERSED on 2026-12-19, when the practice's own Google
+    // Business Profile confirmed the address. It used to read "Leave address
+    // out until the client confirms it".
+    expect(clinicAdvice).toContain("Include the confirmed address");
   });
 
   it("checks the rest of the brief on Person and MedicalClinic", () => {
@@ -147,7 +159,6 @@ describe("auditSchema", () => {
       },
     ]);
     expect(items.map((i) => i.target)).toEqual([
-      "confirm the MedicalClinic address on /providers/funmilayo-whitaker",
       "remove medicalSpecialty from Person on /providers/funmilayo-whitaker",
       "move the title out of Person.name on /providers/funmilayo-whitaker",
       "confirm hasCredential and identifier on /providers/funmilayo-whitaker",
@@ -156,7 +167,11 @@ describe("auditSchema", () => {
 
   it("states the client's Dr. condition exactly", () => {
     const faq = auditSchema([{ url: "https://newpointnp.com/faq", blocks: [{ "@type": "MedicalClinic", medicalSpecialty: "P" }] }]);
-    expect(faq.items[0]?.rationale).toContain('the credentials (DNP, FNP-BC, PMHNP-BC) or the words "nurse practitioner"');
+    // Searched, not indexed: this page's clinic node also lacks the confirmed
+    // address, so it is no longer the only finding and position means nothing.
+    expect(faq.items.map((i) => i.rationale).join("\n")).toContain(
+      'the credentials (DNP, FNP-BC, PMHNP-BC) or the words "nurse practitioner"',
+    );
   });
 
   it("stops walking absurdly deep JSON-LD instead of overflowing", () => {

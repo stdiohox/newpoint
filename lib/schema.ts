@@ -1,10 +1,16 @@
 /**
  * schema.org JSON-LD.
  *
- * Only confirmed data is emitted. Address and license/NPI identifiers are
- * deliberately omitted rather than fabricated: an incorrect `address` or
- * `identifier` on a MedicalClinic is worse than an absent one, and both are
- * listed in OPEN_CLIENT_ITEMS.
+ * Only confirmed data is emitted. License/NPI identifiers are deliberately
+ * omitted rather than fabricated: an incorrect `identifier` on a MedicalClinic
+ * is worse than an absent one, and they are listed in OPEN_CLIENT_ITEMS.
+ *
+ * `address` WAS omitted on those same grounds until 2026-12-19, when the
+ * practice's own Google Business Profile confirmed it. It is emitted now — see
+ * BUSINESS.address in ./content for what confirmed it and why it is not a
+ * synthesised address. `openingHoursSpecification` is still absent: the listing
+ * has hours, nobody has given us the week, and inventing them would send a
+ * patient to a closed door.
  *
  * `@id` values are stable and cross-referenced, so the organization, the two
  * providers, and each service page describe one connected graph rather than
@@ -34,6 +40,27 @@ import {
 
 const ORG_ID = `${BUSINESS.domain}/#organization`;
 
+/**
+ * The practice's one confirmed office, as a `PostalAddress`.
+ *
+ * It is a function rather than a constant so every emitted node gets its own
+ * object. JSON-LD is serialised per document and a shared object reference is a
+ * silent way to let one page's mutation reach another's markup.
+ *
+ * `streetAddress` carries the suite. schema.org has no separate suite property,
+ * and dropping the suite would publish a building rather than the practice: it
+ * is a multi-tenant address, so "6 Colonial Lake Drive" alone does not identify
+ * where a patient should go. The suite is load-bearing, not decoration.
+ */
+const postalAddress = () => ({
+  '@type': 'PostalAddress',
+  streetAddress: `${BUSINESS.address.street}, ${BUSINESS.address.suite}`,
+  addressLocality: BUSINESS.address.locality,
+  addressRegion: BUSINESS.address.region,
+  postalCode: BUSINESS.address.postalCode,
+  addressCountry: BUSINESS.address.country,
+});
+
 export const providerId = (slug: string) => `${BUSINESS.domain}/providers/${slug}#provider`;
 export const serviceId = (slug: string) => `${BUSINESS.domain}/services/${slug}#service`;
 
@@ -62,15 +89,17 @@ export function medicalClinicSchema() {
     faxNumber: BUSINESS.fax,
     logo: `${BUSINESS.domain}/icon.png`,
     image: `${BUSINESS.domain}/opengraph-image`,
-    // CLIENT: `address` intentionally omitted. No street address is published or
-    // confirmed. In-person care IS confirmed, so this is now the highest-value
-    // open item rather than an optional one — add PostalAddress the moment it
-    // arrives. The "service-area only" alternative is closed.
-    //
-    // The town is included as a served City, not as an address. The live site
-    // names Lawrence Township on every page and it is the only place-level
-    // signal the practice has; dropping it entirely alongside the address would
-    // give up local relevance the practice already holds.
+    // THE ADDRESS, confirmed 2026-12-19 from the practice's own Google Business
+    // Profile (BUSINESS.address). It must keep matching that listing character
+    // for character in order, suite and ZIP — this node is the corroboration
+    // Google looks for when it decides whether the listing and the site are the
+    // same business.
+    address: postalAddress(),
+    hasMap: BUSINESS.address.mapsHref,
+    // `areaServed` STAYS, and is not made redundant by the address. The address
+    // is where the practice is; areaServed is where it may treat people, which
+    // for a telehealth practice licensed in two states is much larger. Removing
+    // it alongside adding an address would narrow the practice to one town.
     areaServed: [
       ...BUSINESS.serviceArea.map((s) => ({ '@type': 'State', name: s })),
       {
@@ -90,7 +119,11 @@ export function medicalClinicSchema() {
     // states the practice is open to new patients, and it is a machine-readable
     // operational claim that goes stale the day a panel closes. Add it back once
     // confirmed.
-    // CLIENT: `openingHoursSpecification` omitted, hours are not published anywhere.
+    // CLIENT: `openingHoursSpecification` omitted. The Google listing DOES carry
+    // hours now ("Opens 9 am Fri", 2026-12-19), so this is no longer "nothing
+    // exists" — it is "we have not been given the week". Supply the seven days
+    // and this is a five-line addition; until then nothing is guessed, because a
+    // wrong opening time on a clinic sends a patient to a locked door.
   };
 }
 
@@ -115,6 +148,13 @@ export function organizationRef() {
     medicalSpecialty: 'Psychiatric',
     telephone: BUSINESS.phonePrimary,
     logo: `${BUSINESS.domain}/icon.png`,
+    // THE ADDRESS BELONGS ON THE REF TOO, and this is the one place it is worth
+    // the repetition. Structured data is evaluated per document: an interior
+    // page that names the organization without its address asserts a clinic
+    // with no location on that URL. Name, telephone and address travelling
+    // together on every indexable page IS the NAP signal — a single homepage
+    // address is the weaker version of this.
+    address: postalAddress(),
     areaServed: [
       ...BUSINESS.serviceArea.map((s) => ({ '@type': 'State', name: s })),
       {
@@ -274,8 +314,14 @@ export function serviceSchemaFor(s: ServicePage) {
  * resolves in-document. Contact channels are expressed as ContactPoint nodes so
  * the phone numbers and inboxes are machine-readable rather than only visible.
  *
- * CLIENT: no `address` and no `hoursAvailable`. Neither is confirmed, and an
- * invented one on a ContactPage is exactly the kind of error a patient acts on.
+ * NO `address` HERE, AND THAT IS NOT THE OLD REASON. The address is confirmed
+ * as of 2026-12-19 and IS emitted — on the clinic node and on the
+ * `organizationRef()` this page carries beside it, which is where an address
+ * belongs. Restating it on the ContactPage would be a second copy of one fact
+ * in one document, with nothing keeping the two in step.
+ *
+ * CLIENT: no `hoursAvailable`. Hours are still unconfirmed, and an invented one
+ * on a ContactPage is exactly the kind of error a patient acts on.
  */
 export function contactPageSchema() {
   return {

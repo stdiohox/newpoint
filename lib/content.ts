@@ -95,10 +95,66 @@ export const BUSINESS = {
   },
 
   /**
+   * THE STREET ADDRESS, CONFIRMED 2026-12-19 — the longest-running open item in
+   * this file is closed.
+   *
+   * What closed it: the practice's OWN Google Business Profile, which Newpoint
+   * manages ("You manage this Business Profile", verified, screenshot 2026-12-19),
+   * publishes `6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648` beside the
+   * phone number already in `phonePrimary` and the domain already in `domain`.
+   * That is the practice publishing its own address, which is exactly the
+   * written confirmation OPEN_CLIENT_ITEMS asked for — not a third-party
+   * directory and not an inference. It agrees with the three directories in
+   * /research/provider-directories.md (Grow Therapy, Headway, U.S. News) down to
+   * the suite.
+   *
+   * SO THE "never synthesise an address" RULE IS NOT BEING BENT. Nothing here is
+   * derived; every field is read off the practice's own listing.
+   *
+   * WHY IT MATTERS ENOUGH TO SHIP THE SAME DAY: `MedicalClinic` is a
+   * `LocalBusiness` subtype, the site claims in-person care on every page, and
+   * Google will not seriously consider a Local Pack or Maps result whose website
+   * does not corroborate the listing's name, address and phone. The listing and
+   * the site have been disagreeing by omission for months.
+   *
+   * SPELLED OUT, NOT ABBREVIATED. Google renders its own listing as "Dr"/"Ste";
+   * the site writes "Drive"/"Suite" because that is how the directories write it
+   * and how a patient reads it. Google normalises the two, so NAP consistency is
+   * not spent on it — but the ORDER, the suite and the ZIP must never drift.
+   *
+   * `mapsHref` is a plain Maps SEARCH on the address string. No place id and no
+   * coordinates: neither is confirmed, and both are the kind of fact this file
+   * refuses to invent. Swap in the listing's own place URL once someone with
+   * the Owner login copies it — a search string can resolve to a neighbour in
+   * the same multi-tenant building.
+   *
+   * NEVER WRITE THE STREET AS "Dr." WITH A PERIOD. `assertTitlesQualified()`
+   * walks this whole object looking for `/\bDr\.\s/`, because the clinician
+   * title rule says "Dr." may only appear beside the credentials or the words
+   * "nurse practitioner". "6 Colonial Lake Dr. Ste D" would fail the build with
+   * a clinician-title error that says nothing about addresses. Spelling it out
+   * was already the house style; it is now also a build constraint.
+   */
+  address: {
+    street: '6 Colonial Lake Drive',
+    suite: 'Suite D',
+    locality: 'Lawrence Township',
+    region: 'NJ',
+    postalCode: '08648',
+    country: 'US',
+    /** One line, for the footer and anywhere a single string is wanted. */
+    oneLine: '6 Colonial Lake Drive, Suite D, Lawrence Township, NJ 08648',
+    mapsHref:
+      'https://www.google.com/maps/search/?api=1&query=6+Colonial+Lake+Drive+Suite+D+Lawrence+Township+NJ+08648',
+  },
+
+  /**
    * In-person care IS confirmed by the client (see CLAUDE.md, "Care modality").
-   * What is still missing is the street address, and which states in-person care
-   * covers. Geography is therefore framed as service area only.
-   * CLIENT: supply the practice address and the in-person service states.
+   * The street address is now confirmed too (above). What is still open is WHICH
+   * STATES in-person care covers — the Morrisville, PA signal is one platform,
+   * one provider — so the service area stays stated as a service area, and the
+   * one confirmed office is stated as an address. They are different claims and
+   * the site makes both, separately.
    */
   serviceArea: ['New Jersey', 'Pennsylvania'],
   serviceAreaNote: 'Lawrence Township, New Jersey',
@@ -470,9 +526,10 @@ export const INSURANCE = {
  * SUPERSEDES the care-modality rule this note used to say it restated. No
  * claim on this surface is made that is not already made on a page.
  *
- * CLIENT: still no street address and still no hours, so the footer carries
- * neither. Geography stays service-area only. Add a PostalAddress here and in
- * lib/schema.ts together, once one is confirmed.
+ * CLIENT: the footer now carries the street address (confirmed 2026-12-19 from
+ * the practice's own Google Business Profile — BUSINESS.address). Hours are
+ * still missing and so no hours block is shown; see OPEN_CLIENT_ITEMS, which
+ * now carries them as the highest-value remaining item.
  */
 export const FOOTER = {
   /* NO DELIVERY SENTENCE HERE ANY MORE. It carried one for two commits — first
@@ -2893,7 +2950,10 @@ export const CONTACT_PAGE = {
    * CLIENT: no practice-wide inbox exists, so both named provider addresses are
    * listed rather than inventing an info@ or contact@.
    * CLIENT: hours of operation are not published anywhere, so none are stated.
-   * CLIENT: no street address is confirmed, so the service area is given instead.
+   * The street address IS confirmed (2026-12-19) and /contact now shows it
+   * under the service area, not instead of it: the service area is where care
+   * may be given, the address is the one office we can name. Both are true and
+   * they are different claims.
    */
   // Verbatim roles only: research/business-nap.md records (609) 527-9438 as the
   // primary number and the other two as additional lines. It does not say which
@@ -3032,12 +3092,12 @@ export const OPEN_CLIENT_ITEMS = [
   'FREE 15-MINUTE CONSULTATION, added 2026-10-19 on the client\'s instruction ("We also offer 15 minutes consultations free of charge"). It now appears in the FAQ, in step one of "What to expect" and "Getting started", and in the closing band\'s assurance row on nine pages. The site deliberately says nothing about HOW it works, because nobody has said: (1) who takes it, a provider or front-desk staff; (2) by phone, by video, or either; (3) new patients only, or anyone; (4) whether it is clinical (it must not imply an assessment, a diagnosis or a prescription happens in 15 minutes); (5) how to book it, if not the same call or email as an appointment; (6) whether a caller outside New Jersey and Pennsylvania can have one, since both providers are licensed in those two states only; (7) if a provider takes it, whether it starts a clinical relationship (documentation, what happens if a caller is in crisis). ALSO: /services lists "Psychiatric consultation" among treatment options, a different thing with nearly the same name; a reader can take the free one for that clinical one. Confirm what "Psychiatric consultation" is, or rename one of them. The FAQ answer and the band are written so a yes to any of these needs at most one added clause',
   'PRE-LAUNCH — MEDICAL WEIGHT MANAGEMENT: SIX FACTS, AND THE PAGE SHIPS WITHOUT ANY OF THEM. /services/weight-management was built on 2026-10-06 from a one-line brief and a competitor\'s flyer. Everything it asserts is either the client\'s own instruction (semaglutide, tirzepatide, weekly injections) or PROVIDERS[].credentials verbatim; everything below is what it had to refuse to say, and each one is a real question a patient asks before booking. (1) IS THIS OPEN TO NEW PATIENTS, or to existing psychiatric patients only, or both? The page cannot say, and the FAQ that would answer it is deliberately absent. This is the one that decides whether the page earns anything. (2) BRAND OR COMPOUNDED? The page names generic molecules only, which is true either way, and names no brand anywhere. If the practice dispenses or prescribes compounded semaglutide or tirzepatide that is a materially different claim with live FDA exposure, and the page would need to say so. (3) IN-OFFICE OR SELF-ADMINISTERED INJECTIONS? `modality` names no delivery mode because of this. The flyer implies a weekly visit; an at-home pen is the more common arrangement; neither is confirmed. (4) PRICE AND TERMS. The client declined an introductory offer on 2026-10-06, so nothing about money ships. If the flyer\'s "10% off your first month" is ever wanted, it needs the monthly price, the term, the expiry, and whether it applies to insurance-billed patients. (5) INSURANCE OR CASH-PAY. The FAQ answers this with what is true of US coverage generally and commits the practice to nothing. (6) DOES IT HOLD FOR BOTH PROVIDERS? app/providers/[slug]/page.tsx lists every SERVICE_PAGES entry on both provider pages, so adding this service has already asserted that both of them offer it. Both hold FNP-BC, so it is plausible for both — but it is the same practice-wide-versus-per-provider question the payer list and the ADHD line both carry, and nobody has answered it for this service either. (7) STATE PRESCRIPTIVE AUTHORITY, WHICH IS THE ONE THAT PUTS THIS SERVICE INSIDE THE PROVIDERS\' LEGAL SCOPE AT ALL. The page names FNP-BC, which is a BOARD CERTIFICATION and not a state authorization — healthcare-reviewer, 2026-10-06. Pennsylvania ties a CRNP\'s practice and prescriptive authority to the specialty registered WITH THE BOARD and requires a written collaborative agreement plus separately granted prescriptive authority; New Jersey prescribing runs under a joint protocol with a collaborating physician unless the APN qualifies for the practice-hours exemption. This repo holds no evidence either provider\'s NJ APN or PA CRNP credential is registered in the FAMILY specialty — the one candidate number, PA SP016195, carries no specialty, and every directory signal in research/ is psychiatric. Ask the practice to confirm family-specialty registration in both states, and that the PA collaborative agreement and the NJ joint protocol cover weight-management prescribing. Nothing on the page changes if the answers are yes. (8) WHICH APPOINTMENT IS THE INTAKE, AND THIS ONE HAS A CONSENT DIMENSION. The weight-management page says "an appointment" five times and never says which. The homepage says "Every new patient starts with the same comprehensive psychiatric evaluation", and /new-patients says it again. Either that is still true — in which case a patient enquiring about weight loss is being psychiatrically assessed and having a psychiatric record created, and the page should say so before they book — or it is no longer true, and the homepage now makes a claim on behalf of a service line that postdates it. There is a billing question underneath: a weight-management intake coded as a comprehensive psychiatric evaluation is an exposure of its own. CLOSE THIS ONE FIRST',
   'Exact legal business name from the LLC formation documents ("Newpoint" vs "New Point")',
-  'Street address, suite and ZIP for the practice. NOW THE HIGHEST-VALUE OPEN ITEM: the client has confirmed care is delivered in person as well as by telehealth, so the site claims in-person care and the organization is marked up as a MedicalClinic. Google expects an address on that type, a patient told they can be seen in person has nowhere to go, and Local Pack and Maps eligibility are blocked until it exists. The former "or confirm service-area only" alternative is closed — in-person care is confirmed. EVIDENCE NOW EXISTS: 6 Colonial Lake Drive, Suite D, Lawrence Township (Lawrenceville), NJ 08648 — named by Grow Therapy, Headway and U.S. News, across BOTH providers, and U.S. News pairs it with (609) 527-9438, which is already BUSINESS.phonePrimary. Needs the client to confirm in writing, and to confirm the suite format, before it ships',
+  'CLOSED 2026-12-19 — STREET ADDRESS. Kept, not deleted, because the next person to read lib/schema.ts will want to know what let the address ship. The practice\'s OWN Google Business Profile — which Newpoint manages, verified — publishes 6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648 with the phone number and domain this file already held. That is the practice making the claim in public, which is the written confirmation this item asked for, and it matches the three directories exactly. Now live in BUSINESS.address, both JSON-LD nodes, the footer and /contact. WHAT IS STILL OPEN from the original item: nothing about this office. The Morrisville PA address is a separate item below. The ORIGINAL ITEM, for the record: NOW THE HIGHEST-VALUE OPEN ITEM: the client has confirmed care is delivered in person as well as by telehealth, so the site claims in-person care and the organization is marked up as a MedicalClinic. Google expects an address on that type, a patient told they can be seen in person has nowhere to go, and Local Pack and Maps eligibility are blocked until it exists. The former "or confirm service-area only" alternative is closed — in-person care is confirmed. EVIDENCE NOW EXISTS: 6 Colonial Lake Drive, Suite D, Lawrence Township (Lawrenceville), NJ 08648 — named by Grow Therapy, Headway and U.S. News, across BOTH providers, and U.S. News pairs it with (609) 527-9438, which is already BUSINESS.phonePrimary. Needs the client to confirm in writing, and to confirm the suite format, before it ships',
   'Which states in-person care covers. A SECOND ADDRESS HAS SURFACED: Headway lists 803 West Trenton Avenue Ste 3, Morrisville, PA 19067 for Whitaker as "Location 1 of 2". This is the first Pennsylvania place-level signal in any Newpoint research and would relax CLAUDE.md\'s rule that in-person care is stated without a state. One platform, one provider, unconfirmed — it may be a Headway location rather than a Newpoint office',
   'State nursing license numbers for both providers, or confirmation they prefer not to publish them. CANDIDATES for Whitaker: NJ 26NJ00646400 (APN) and PA SP016195 (CRNP), per Grow Therapy and Headway. Note the two states use different regulatory titles for the same role — APN in New Jersey, CRNP in Pennsylvania — so publish each number with the right one. NOTHING FOUND FOR OFOEGBU IN EITHER STATE: the client confirmed on 2026-09-29 that she holds both, but no number for her appears on any directory, so both of hers have to come from the practice',
   'NPI numbers for both providers, or confirmation they prefer not to publish them. CANDIDATE for Whitaker: 1760719512, per U.S. News. Nothing found for Ofoegbu',
   'PRE-LAUNCH — CERTIFYING BODY for the "board-certified" claim. The post-nominals imply one (PMHNP-BC and FNP-BC both expand to Board Certified) but no body is named anywhere in the source material and none is assumed here, which is why `hasCredential` stays out of the JSON-LD. RAISED TO PRE-LAUNCH ON 2026-10-02, when the client changed every "dual-certified" to "dual board-certified": the claim now ships in both providers\' bios, in the FAQ answer, on the homepage, and inside `description` on both Person nodes. The repo escalates an open item when the claim it guards starts shipping — the nine payers and the ADHD prescribing line were both raised on that trigger. Ask the practice to name the body (ANCC is the expected answer for both certifications, and expected is not confirmed)',
-  'Hours of operation, including what the "expanded schedule" for telehealth actually covers. Still nothing: the directories repeat "weekends, evenings and holidays by request" verbatim and name no actual hours',
+  'HOURS OF OPERATION — NOW THE HIGHEST-VALUE OPEN ITEM, and it changed character on 2026-12-19. It used to be "nobody anywhere has published hours". That is no longer true: the practice\'s own Google Business Profile carries a weekly schedule (it rendered "Closed · Opens 9 am Fri" on 2026-12-19) — we simply have not been given the seven days. So this is now a copy-out, not a discovery. Send the week and it is a five-line `openingHoursSpecification` in lib/schema.ts plus an hours block in the /contact office card and the footer, and the site stops being the only surface that cannot tell a patient when to call. Google also treats hours as a completeness signal on the listing itself. Still separately open: what the "expanded schedule including weekends, evenings, and holidays by request" for telehealth actually covers, which the directories repeat verbatim and never quantify',
   'PRE-LAUNCH — AGES SERVED. Confirmed age range (adults only, or across the lifespan as a practice policy). Headway lists CHILDREN AND ADOLESCENTS for Dr. Whitaker, which is the strongest paediatric signal in any Newpoint source and the reason this cannot wait: the site now names ADHD under "Conditions we prescribe for", and a parent reading that has nothing on the page telling them whether their child can be seen. STILL OPEN, AND THE EVIDENCE CONFLICTS: Grow Therapy says Whitaker serves adults 18-64 and elders 65+ with NO children, while Headway says she serves adults, adolescents AND children. Same clinician, two platforms, opposite answers. Paediatric psychiatric prescribing is not a claim to resolve from a directory field. RAISED TO PRE-LAUNCH ON 2026-10-01, when ADHD was added to "Conditions we prescribe for": it is the highest-paediatric-volume condition on that list, so a parent can now read a prescribing claim on a page that says nothing about age, and the one FAQ answer that addressed it was removed for being an extrapolation. See the ADHD prescribing-scope item below',
   'SUBSTANCE USE AND ADDICTION MANAGEMENT — what the new page could not say. The service line itself is CONFIRMED (client, 2026-10-22) and /services/substance-use-and-addiction is built; these are the questions it was written around. (1) MEDICATION FOR ADDICTION: does the practice prescribe for substance use disorders themselves (buprenorphine for opioid use disorder, naltrexone, acamprosate and similar), and if so, under whose DEA registration and by telehealth or in person only? Buprenorphine is Schedule III, so the DEA telemedicine rules apply. The page names no medication and claims only medication management for the co-occurring mental health conditions until this is answered. (2) LEVEL OF CARE: confirm the practice offers no detox or withdrawal management, intensive outpatient program or residential care. The page says it helps people find more support when they need it. (3) 42 CFR PART 2: if the practice is a federally assisted program holding itself out as providing SUD treatment, Part 2 confidentiality applies to its records, and advertising this service may be what triggers it. Get the practice\'s view. (4) BOTH PROVIDERS? The page names both, which their own directory profiles support, but the practice has not said so per provider. (5) AGES SERVED, as for every service.',
   'Named therapy modalities offered (CBT, DBT, EMDR, and similar), if any. UPDATED 2026-10-19: the practice\'s brochure now lists "Psychotherapy & Counseling" as a service in its own right, and the homepage says the practice offers psychotherapy and supportive counseling. The brochure does NOT say who delivers it (the only delivery evidence is Whitaker\'s Headway profile; Ofoegbu is listed for medication management only) or which modalities, so no provider may be bound to it and none is named on /services. RAISED IN PRIORITY: the owners confirmed on 2026-09-29 that medication management is delivered combined with psychotherapy, and /services now names that as a way visits run — so the site asserts psychotherapy happens while still being unable to say what kind, who delivers it, or whether it is a visit of its own. It is also the obvious fourth service page. FOUR CANDIDATES NOW EXIST AND THEY DISAGREE: Grow says Compassion Focused for Whitaker; Headway says Motivational Interviewing, Behavior Modification and Cognitive Behavioral Family Therapy for her. Headway does corroborate the owners on delivery — it lists "individual therapy" and "family therapy" as care types — but ONLY for Whitaker. Ofoegbu\'s care type there is medication management alone, which is directly relevant to the CLIENT question in app/services/page.tsx about binding providers to services',

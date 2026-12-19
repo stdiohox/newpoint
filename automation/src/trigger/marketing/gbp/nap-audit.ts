@@ -29,6 +29,43 @@ export interface NapAuditDeps {
 }
 
 const norm = (text: string | null): string => (text ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Street suffixes and unit designators folded to one spelling, so the audit
+ * compares addresses and not typography.
+ *
+ * WHY THIS EXISTS: Google renders the listing as "6 Colonial Lake Dr Ste D";
+ * the site and the confirmed fact spell it "6 Colonial Lake Drive, Suite D".
+ * Those are the same address, and `norm` alone calls them different — which
+ * would file an identical `nap` backlog item every month, train whoever reads
+ * the backlog to ignore it, and hide a real mismatch when one appears. A NAP
+ * audit that cries wolf is worse than none.
+ *
+ * It folds toward the ABBREVIATION because that is what Google emits. The
+ * mapping is deliberately short: only the forms that appear in this practice's
+ * address and the commonest neighbours. An unknown suffix is left alone, so a
+ * genuine difference still shows up as a difference.
+ */
+const STREET_FORMS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bdrive\b/g, "dr"],
+  [/\bstreet\b/g, "st"],
+  [/\bavenue\b/g, "ave"],
+  [/\broad\b/g, "rd"],
+  [/\bboulevard\b/g, "blvd"],
+  [/\blane\b/g, "ln"],
+  [/\bcourt\b/g, "ct"],
+  [/\bhighway\b/g, "hwy"],
+  [/\bsuite\b/g, "ste"],
+  [/\bunit\b/g, "ste"],
+  [/\bapartment\b/g, "ste"],
+  [/\bnorth\b/g, "n"],
+  [/\bsouth\b/g, "s"],
+  [/\beast\b/g, "e"],
+  [/\bwest\b/g, "w"],
+];
+
+const normAddress = (text: string | null): string =>
+  STREET_FORMS.reduce((out, [pattern, short]) => out.replace(pattern, short), norm(text));
 const digits = (text: string | null): string => (text ?? "").replace(/\D/g, "").slice(-10);
 const host = (url: string | null): string => {
   try {
@@ -55,7 +92,7 @@ export async function runGbpNapAudit(deps: NapAuditDeps): Promise<{ readonly sta
   const checks: { field: string; shown: string | null; confirmed: string; same: boolean }[] = [
     { field: "name", shown: listing.title, confirmed: legalName, same: norm(listing.title) === norm(legalName) },
     { field: "phone", shown: listing.primaryPhone, confirmed: phone, same: digits(listing.primaryPhone) === digits(phone) },
-    { field: "address", shown: listing.address, confirmed: address, same: norm(listing.address) === norm(address) },
+    { field: "address", shown: listing.address, confirmed: address, same: normAddress(listing.address) === normAddress(address) },
     { field: "website", shown: listing.websiteUri, confirmed: "https://www.newpointnp.com/", same: host(listing.websiteUri) === "newpointnp.com" },
   ];
   const items: BacklogItem[] = checks

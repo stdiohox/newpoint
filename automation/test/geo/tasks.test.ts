@@ -245,7 +245,16 @@ describe("geo.recommendations", () => {
     const later = new Date(NOW.getTime() + 30 * DAY);
     const quiet = fakeClaude(() => ({ ok: false, reason: "refusal" }));
     const output = await runGeoRecommendations(
-      { db: client(), claude: quiet.claude, site: site([{ url: "https://newpointnp.com/", blocks: [{ "@type": "MedicalClinic", medicalSpecialty: "Psychiatric" }] }]), logger: logs().logger },
+      { db: client(), claude: quiet.claude, site: site([
+          {
+            url: "https://newpointnp.com/",
+            // Carries `address`: the site has emitted the confirmed one since
+            // 2026-12-19, and a clinic node without it is now a schema finding,
+            // so a fixture without it would not be the "nothing to report" case
+            // this test is about.
+            blocks: [{ "@type": "MedicalClinic", medicalSpecialty: "Psychiatric", address: { "@type": "PostalAddress" } }],
+          },
+        ]), logger: logs().logger },
       later,
     );
     expect(output).toMatchObject({ runs: 0, weakPrompts: 0, faqStatus: "not_needed", schemaItems: 0, backlogAdded: 0 });

@@ -50,7 +50,7 @@ Healthcare context does not mean visually dull. It means restrained and trustwor
     - Licensure geography goes on `hasOccupation.occupationalLocation`. `areaServed` is **not** valid on `Person`.
     - `honorificSuffix` is copied verbatim from `research/people-trust.md`. `hasCredential` and `identifier` (NPI) stay omitted until the certifying body and numbers are supplied.
     - A `{"@id": …}` stub only resolves if the **full node is in the same page's markup**. Engines evaluate structured data per document, so every page that references the clinic must also emit it.
-    - `MedicalClinic` is a `LocalBusiness` subtype, so Google expects `address`. Leave it omitted and accept the validator warning. **Never synthesise an address to satisfy the type.**
+    - `MedicalClinic` is a `LocalBusiness` subtype, so Google expects `address`. **UPDATED 2026-12-19: the address is now emitted**, on the clinic node and on the organization reference every interior page carries. What changed is the evidence, not the rule: the practice's own Google Business Profile — which Newpoint manages, verified — publishes `6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648` alongside the phone number and domain the site already used. It lives in `BUSINESS.address` and must keep matching the listing in order, suite and ZIP. **The rule itself stands: never synthesise an address to satisfy the type.** If the listing and this constant ever disagree, the listing is the source and the site follows it. Hours are still omitted — the listing has them, we have not been given the week, and a guessed opening time sends a patient to a locked door.
   - Semantic HTML, real `alt` text on every image, correct heading order.
 
 ## Content
@@ -209,7 +209,7 @@ Two things are confirmed and two are still open, and the distinction matters:
 | Telehealth across **both** NJ and PA | Confirmed — both providers licensed in both |
 | In-person care exists | Confirmed by the client |
 | **Which states** in-person covers | **Open.** The only place-level evidence anywhere in `research/` is Lawrence Township, **NJ**. There is no Pennsylvania location signal at all |
-| Street address | **Open, and now the highest-value item** — see `OPEN_CLIENT_ITEMS` |
+| Street address | **CLOSED 2026-12-19** by the practice's own Google Business Profile: 6 Colonial Lake Drive, Suite D, Lawrence Township, NJ 08648. Live in `BUSINESS.address`, both JSON-LD nodes, the footer and `/contact`. **Hours of operation are now the highest-value open item** — see `OPEN_CLIENT_ITEMS` |
 
 So: state telehealth across both states freely. State in-person care **without attaching
 it to a state**, until the client confirms where. Writing "in person across New Jersey and

@@ -321,4 +321,33 @@ describe("gbp.nap-audit", () => {
     expect(rows[0]).toMatchObject({ kind: "nap", target: "gbp listing name" });
     expect(rows[0]?.rationale).toContain("never enter an address the client has not confirmed");
   });
+
+  /**
+   * THE SPELLING TRAP. Google renders the listing "6 Colonial Lake Dr Ste D";
+   * the site and the confirmed fact spell it "6 Colonial Lake Drive, Suite D".
+   * Same address. Before the suffix folding, this filed an identical `nap`
+   * item every month — the kind of standing false positive that teaches
+   * whoever reads the backlog to ignore the audit entirely.
+   */
+  it("treats Drive/Dr and Suite/Ste as the same address, and still catches a real difference", async () => {
+    await client().query("reset role");
+    await client().query(
+      // Upsert: the previous test in this describe already seeded two of these
+      // and nothing truncates practice_facts between tests.
+      `insert into public.practice_facts (key, value, confirmed, source) values
+         ('legal_name', '"New Point Healthcare"', true, 'LLC documents'),
+         ('phone', '"(609) 527-9438"', true, 'client'),
+         ('street_address', '"6 Colonial Lake Drive, Suite D, Lawrence Township, NJ 08648"', true, 'google business profile')
+       on conflict (key) do update set value = excluded.value, confirmed = excluded.confirmed, source = excluded.source`,
+    );
+    await client().query("delete from marketing.content_backlog");
+    await client().query("set role marketing_rw");
+    const { gbp } = fakeGbp([], { ...listing, address: p("6 Colonial Lake Dr Ste D, Lawrence Township, NJ, 08648") });
+    expect(await runGbpNapAudit({ db: client(), gbp: () => gbp, logger, enabled: true })).toEqual({ status: "audited", mismatches: 0 });
+
+    const { gbp: moved } = fakeGbp([], { ...listing, address: p("8 Colonial Lake Dr Ste D, Lawrence Township, NJ, 08648") });
+    expect(await runGbpNapAudit({ db: client(), gbp: () => moved, logger, enabled: true })).toEqual({ status: "audited", mismatches: 1 });
+    const { rows } = await client().query<{ target: string }>("select target from marketing.content_backlog");
+    expect(rows.map((r) => r.target)).toContain("gbp listing address");
+  });
 });

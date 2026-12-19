@@ -173,7 +173,17 @@ const POST_RULES: readonly (readonly [PostRule, (text: string) => boolean, strin
       /\bopen (on )?(mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.test(t) ||
       /\b(accepting|taking) (new )?(patients|clients)\b|\bappointments? (available )?(today|tomorrow|this week|next week)\b/i.test(t) ||
       /\b(suite|ste\.?)\s*\w+|\b\d{1,5}\s+[\w.]+(\s[\w.]+){0,3}\s(drive|dr|road|rd|street|st|avenue|ave|lane|ln|boulevard|blvd|way|pike|highway|hwy)\b\.?|\broute \d+\b|\b\d{5}(-\d{4})?\b/i.test(t),
-    "State no hours, times, availability, ages, prices, payers or street address: none of these is confirmed.",
+    // THE ADDRESS CLAUSE WAS REWORDED 2026-12-19 AND THE MATCHER WAS LEFT ALONE,
+    // deliberately. The practice's street address IS confirmed now (its own
+    // Google Business Profile; lib/content.ts BUSINESS.address), so the old
+    // wording — "none of these is confirmed" — was false about it. But a
+    // generated FAQ answer, GEO suggestion or review reply still has no business
+    // typing an address: the site's own components publish the one confirmed
+    // NAP from a single constant, which is what keeps it matching the listing.
+    // A model writing an address from memory is how a second, slightly wrong
+    // NAP enters the world. So addresses stay blocked in generated copy, and
+    // the reason given is now the true one.
+    "State no hours, times, availability, ages, prices or payers: none of these is confirmed. Do not write out a street address either — the site publishes the one confirmed address from its own constant, and generated copy restating it is how a second, slightly different version gets into circulation.",
   ],
   [
     "off_site_link",

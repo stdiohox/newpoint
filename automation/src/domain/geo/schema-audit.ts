@@ -119,12 +119,27 @@ export function auditSchema(pages: readonly PageSchemaInput[]): SchemaAudit {
           "Both stay omitted until the client supplies the certifying body and NPI numbers. If the client has not, remove them (CLAUDE.md: Stack, schema rules).",
       });
     }
-    if (node.types.includes("MedicalClinic") && node.properties.has("address")) {
+    // THE ADDRESS CHECK IS INVERTED AS OF 2026-12-19, and it had to be.
+    // It used to fire whenever a clinic node HAD an address, because at the
+    // time no address was confirmed and a present one meant someone had
+    // invented it. The practice's own Google Business Profile confirmed the
+    // address on 2026-12-19 (lib/content.ts, BUSINESS.address), so the old
+    // check would now spend every weekly run telling the practice to doubt
+    // the one fact Google most wants corroborated — advice that, followed,
+    // would undo the local-SEO work.
+    //
+    // What is worth flagging now is the opposite: a clinic node that has LOST
+    // its address, which is how a NAP signal silently disappears.
+    //
+    // It still does not compare strings. Whether the published address matches
+    // the Google listing is gbp.nap-audit's job (§5.2), which reads the
+    // confirmed facts; this audit only reads the rendered page.
+    if (node.types.includes("MedicalClinic") && !node.properties.has("address")) {
       items.push({
         kind: "schema",
-        target: `confirm the MedicalClinic address on ${pathOf(page.url)}`,
+        target: `restore the MedicalClinic address on ${pathOf(page.url)}`,
         rationale:
-          "The street address is an open client item. Keep it only if the client confirmed it; never synthesise one to satisfy the validator (CLAUDE.md: Stack, OPEN_CLIENT_ITEMS).",
+          "The street address is confirmed (the practice's own Google Business Profile, 2026-12-19) and every MedicalClinic node should carry it: structured data is read per document, so a page without it asserts a clinic with no location. Never synthesise one — take it from BUSINESS.address (CLAUDE.md: Stack, schema rules).",
       });
     }
   }
@@ -136,7 +151,7 @@ export function auditSchema(pages: readonly PageSchemaInput[]): SchemaAudit {
       kind: "schema",
       target: "add MedicalClinic to every page",
       rationale:
-        'The practice node: MedicalClinic with medicalSpecialty "Psychiatric", emitted in full on every page that references it (a bare @id stub does not resolve across documents). Leave address out until the client confirms it; accept the validator warning (CLAUDE.md: Stack).',
+        'The practice node: MedicalClinic with medicalSpecialty "Psychiatric", emitted in full on every page that references it (a bare @id stub does not resolve across documents). Include the confirmed address from BUSINESS.address — it has been confirmed since 2026-12-19 and the old advice to leave it out is withdrawn (CLAUDE.md: Stack).',
     });
   } else if (clinics.some(({ node }) => !node.properties.has("medicalSpecialty"))) {
     items.push({

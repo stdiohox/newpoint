@@ -1,7 +1,7 @@
 import { Footer } from '@/components/Footer';
 import { JsonLd } from '@/components/JsonLd';
 import { PageHero } from '@/components/PageHero';
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react';
 import { ContactCrisis } from '@/components/sections/ContactCrisis';
 import { PageFaq } from '@/components/sections/PageFaq';
 import { Container } from '@/components/ui/Container';
@@ -22,8 +22,10 @@ import { breadcrumbSchema, contactPageSchema, faqSchema, organizationRef } from 
  * the homepage's contact section, so there is exactly one submission path on
  * the site. Everything else here is a `tel:` or `mailto:` link.
  *
- * CLIENT: no hours, no street address, and no practice-wide inbox appear on
- * this page, because none of the three is confirmed anywhere in /research.
+ * CLIENT: the street address IS on this page as of 2026-12-19 — see the "Our
+ * office" block in the third column of "Ways to reach us" — because the
+ * practice's own Google Business Profile confirmed it. Hours and a
+ * practice-wide inbox are still absent: neither is confirmed anywhere.
  */
 export const metadata = pageMetadata({
   title: CONTACT_PAGE.metaTitle,
@@ -384,9 +386,83 @@ export default function ContactPage() {
                     </li>
                   ))}
                 </ul>
-                {/* CLIENT: no street address, suite or ZIP is confirmed anywhere,
-                    so none is stated and no map is embedded. Add both here and in
-                    lib/schema.ts together once the client supplies it. */}
+                {/* THE OFFICE, added 2026-12-19 — confirmed by the practice's
+                    own Google Business Profile (BUSINESS.address), and shipped
+                    with the PostalAddress in lib/schema.ts, which is the pairing
+                    the note that stood here asked for.
+
+                    IT GOES AFTER THE STATE CHIPS, NOT BEFORE THEM, and the
+                    order is the argument this column makes: most of this
+                    practice is telehealth across two states (the sentence and
+                    the chips), and there is also one office you can walk into
+                    (this block). Leading with the address would tell a PA
+                    patient reading a page about two states that care happens in
+                    a New Jersey suite.
+
+                    A HAIRLINE ABOVE IT, the same np-neutral-200 the section's
+                    column rules use, because this is a different KIND of fact
+                    from the chips — a place, not a coverage area — and it is
+                    the one thing in the column a reader may want to copy.
+
+                    No embedded map. An iframe to Google Maps on a healthcare
+                    page is a third-party frame, a cookie, a layout-shift risk
+                    and ~700 KB, for a link patients tap through to their own
+                    maps app anyway. */}
+                <div className="border-np-neutral-200 mt-8 border-t pt-8">
+                  {/* "OUR NEW JERSEY OFFICE", NOT "OUR OFFICE", and the state
+                      is doing real work. This column says in-person care
+                      happens across New Jersey AND Pennsylvania (the client's
+                      own DELIVERY_LINE, which must not be edited back), and
+                      then shows one New Jersey address. Unqualified, a
+                      Pennsylvania reader takes it either as proof of a PA
+                      office or as silence about one. Naming the state makes
+                      this block what it is — the one office we can name —
+                      without claiming there is or is not another.
+                      healthcare-reviewer, 2026-12-19. The Morrisville, PA
+                      signal is still one platform and one provider; see
+                      OPEN_CLIENT_ITEMS. */}
+                  <h4 className="text-caption text-np-neutral-600 tracking-[0.08em] uppercase">
+                    Our New Jersey office
+                  </h4>
+                  <address className="text-body text-np-neutral-600 mt-3 not-italic">
+                    <span className="block">{BUSINESS.address.street}</span>
+                    <span className="block">{BUSINESS.address.suite}</span>
+                    <span className="block">
+                      {BUSINESS.address.locality}, {BUSINESS.address.region}{' '}
+                      {BUSINESS.address.postalCode}
+                    </span>
+                  </address>
+                  <a
+                    href={BUSINESS.address.mapsHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-small text-np-blue-600 hover:text-np-blue-800 focus-visible:text-np-blue-800 mt-4 inline-flex items-center gap-1.5 font-medium underline-offset-4 transition-colors duration-[180ms] hover:underline focus-visible:underline motion-reduce:transition-none"
+                  >
+                    Get directions
+                    {/* The leading comma, not a leading space: this is an
+                        inline-flex container, so a space at the start of its
+                        own flex item is collapsed and some screen readers run
+                        the two strings together ("directionsto our office").
+                        a11y-architect flagged it. */}
+                    <span className="sr-only">, to our office, opens in a new tab</span>
+                    <ArrowUpRight aria-hidden="true" size={16} strokeWidth={2} />
+                  </a>
+                  {/* "Please call before you visit." — healthcare-reviewer,
+                      2026-12-19, and it is the sentence that makes publishing
+                      an address safe while the hours are still unknown.
+
+                      An address plus a one-tap directions link, on a site with
+                      no online booking, is the exact configuration that
+                      produces a wasted journey to a locked door — and this
+                      practice's visitors include people in distress. The
+                      sentence asserts NOTHING unconfirmed: no hours, no
+                      walk-in policy, no appointment rule. It points at the
+                      phone number that is already two columns to the left.
+                      It comes out the day the hours arrive, not before. */}
+                  <p className="text-small text-np-neutral-600 mt-4 max-w-[40ch]">
+                    Please call before you visit.
+                  </p>
+                </div>
               </Reveal>
             </div>
           </Container>

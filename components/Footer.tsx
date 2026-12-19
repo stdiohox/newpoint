@@ -70,10 +70,20 @@ import {
  * CSS, so with JavaScript off or reduced motion on, the card and its numbers
  * are simply there. See components/FooterParallax.tsx.
  *
- * CLIENT: no street address is published or confirmed, so no address block
- * exists here by design. Geography is stated as service area only. Add a
- * PostalAddress here and in lib/schema.ts together, once confirmed.
- * CLIENT: hours of operation are not published, so no hours block is shown.
+ * THE ADDRESS IS HERE AS OF 2026-12-19, confirmed by the practice's own Google
+ * Business Profile (BUSINESS.address), and it went in together with the
+ * PostalAddress in lib/schema.ts — the pair this note used to ask for. It sits
+ * in the Contact column under the phone number, because a footer address that
+ * is not beside the phone number is a second NAP block rather than one.
+ * CLIENT: hours of operation are still not published, so no hours block is
+ * shown. The listing has them; we have not been given the week.
+ *
+ * NO "Please call before you visit." HERE, though /contact carries it. That
+ * sentence exists because an address with no hours plus a one-tap directions
+ * link can send someone to a locked door (healthcare-reviewer, 2026-12-19).
+ * On /contact the phone number is a column away; here it is the line directly
+ * above the address, so the call-first route is already the nearest thing to
+ * it. Revisit if the footer address ever moves away from the phone number.
  * CLIENT: there are no privacy, terms or accessibility routes to link to. The
  * bottom row carries the disclaimer only. Add the links here once those pages
  * exist.
@@ -279,6 +289,48 @@ export function Footer() {
                   <a href={`tel:${BUSINESS.phonePrimaryHref}`} className={linkClass}>
                     {BUSINESS.phonePrimary}
                   </a>
+                </li>
+                {/* THE OFFICE. A real <address> element, which is what it is for
+                    — contact details of the nearest article or document — and
+                    `not-italic` because every browser italicises <address> by
+                    default and nothing else in this card is italic.
+
+                    THREE LINES, NOT ONE, and the break points are the ones a
+                    patient copies: street, suite, then town/state/ZIP. The
+                    one-line form in BUSINESS.address exists for places that
+                    need a string; a footer column 280px wide at lg is not one,
+                    and letting a 52-character line find its own wrap put "NJ"
+                    alone on line three at 200% text.
+
+                    IT IS A LINK TO MAPS, because the only thing anyone does
+                    with a clinic address is navigate to it. External, so it
+                    takes the same treatment the rest of the column's links get.
+
+                    THE DESTINATION IS NAMED BY A TRAILING sr-only SPAN, NOT BY
+                    aria-label. An aria-label REPLACES the accessible name, so
+                    the visible words stop being the name — and a voice-control
+                    user saying "click 6 Colonial Lake Drive" can then fail to
+                    match, which is SC 2.5.3 Label in Name. a11y-architect
+                    flagged exactly that. A suffix keeps the visible address as
+                    the start of the name and adds where the link goes, which is
+                    the pattern /contact's "Get directions" already uses. */}
+                <li>
+                  <address className="not-italic">
+                    <a
+                      href={BUSINESS.address.mapsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${linkClass} block`}
+                    >
+                      <span className="block">{BUSINESS.address.street}</span>
+                      <span className="block">{BUSINESS.address.suite}</span>
+                      <span className="block">
+                        {BUSINESS.address.locality}, {BUSINESS.address.region}{' '}
+                        {BUSINESS.address.postalCode}
+                      </span>
+                      <span className="sr-only">, directions, opens in a new tab</span>
+                    </a>
+                  </address>
                 </li>
                 {/* The two provider inboxes, because there is no practice-wide
                     one. Each is labelled with the provider's name: an address
