@@ -17,12 +17,30 @@ const project = process.env["TRIGGER_PROJECT_REF_MARKETING"] ?? "proj_xueejjzxuf
 
 /**
  * Tasks NOT deployed yet. Going live with one = delete its line here and redeploy.
- * The site is in holding mode (middleware.ts) and these lack accounts, so on 2026-11-09
- * only seo.keyword-research, geo.probe and ops.geo-retention went live.
+ *
+ * 2026-12-19: `seo/rank-tracker` and `geo/recommendations` CAME OFF this list.
+ * Both were held for one reason — "the site is in holding mode" — and that
+ * reason expired when the site launched. www.newpointnp.com now serves the real
+ * pages, robots.txt allows crawling and sitemap.xml is advertised, so there is
+ * something to rank and something whose schema is worth auditing. The schema
+ * audit in particular is more useful than it has ever been: as of today every
+ * page carries the confirmed PostalAddress (lib/content.ts, BUSINESS.address).
+ *
+ * READ THIS BEFORE EXPECTING ANY OF IT TO RUN. As of 2026-12-19 every table in
+ * the marketing schema is EMPTY — keywords, geo_prompts, geo_runs,
+ * keyword_snapshots, content_backlog, all zero since the 2026-11-10 deploy.
+ * The cause is not this list. `ANTHROPIC_API_KEY_PUBLIC` is REQUIRED (not
+ * optional) in marketingEnvSchema, src/trigger/marketing/init.ts validates the
+ * whole env in onStartAttempt, and the key was never set in Trigger
+ * production — so every marketing task has failed before its first line for six
+ * weeks. The lead CRM is unaffected because it loads crmEnvSchema instead,
+ * which is why leads kept arriving while none of this ran.
+ *
+ * So taking these two off the list changes nothing on its own. It means that
+ * when the key is pasted into Trigger production, all five marketing tasks come
+ * up together instead of three.
  */
 const NOT_YET_LIVE = [
-  "**/seo/rank-tracker.ts", // nothing to rank while the site holds
-  "**/geo/recommendations.ts", // would audit the holding page's schema; enable at launch
   "**/gbp/**", // Business Profile access + Google API approval (docs/gbp-access.md)
 ];
 
