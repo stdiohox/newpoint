@@ -154,9 +154,19 @@ Asked on 2026-12-21 whether the Koret SwitchRouter key could stand in for Anthro
 Tested live against `https://api.switchrouter.dev/v1` with neutral prompts only — no
 client data was sent. Findings, so nobody re-litigates this:
 
-- **No model has web access.** `tools` is rejected ("must be a function tool definition"),
-  and Claude and DeepSeek both answer `NO_WEB_ACCESS`. `geo.probe` uses Anthropic's
-  server-side `web_search_20260209`, so it is pinned to Anthropic whatever else moves.
+- **It has web search, but not the kind this measures.** Corrected on 2026-12-21 after a
+  first pass got this wrong: a plain request answers `NO_WEB_ACCESS`, but the `:online`
+  model suffix and the `plugins: [{"id":"web"}]` form both work and come back with real
+  `url_citation` annotations. The catch is the mechanism. The gateway runs the search
+  itself and pastes the snippets in as context; asked point blank, the model replies that
+  the results "were placed in my prompt as context before I saw anything" and that it made
+  no tool call. Anthropic's own `web_search_20260209` server tool is still refused
+  ("tools[0] must be a function tool definition").
+  That difference is the entire point of `geo.probe`. It measures whether **Claude's own
+  grounded answer** names this practice, because that is what a prospective patient asking
+  Claude actually sees. Run through `:online` it would measure whether the gateway's
+  retriever surfaces the practice instead — a real number, but the answer to a question
+  nobody asked. So `geo.probe` stays on Anthropic, and the key is needed regardless.
 - `output_config` and `betas` both return **400 "not supported"** — no effort control and
   no server-side fallback. Dropping `effort` silently *inverts* this repo's §5 routing:
   Sonnet 5.5 defaults to `high` where the policy sets `medium`, Opus 5.5 to `medium` where

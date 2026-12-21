@@ -311,14 +311,24 @@ export interface GbpEnv {
  *     deterministic — `mentionsCrisis`, `replyViolations`, the `crm.is_staff`
  *     approval gate and the poster's re-check. The cost is that a policy
  *     decline would look like a parsing bug.
- *   - No model behind it has web access; only function tools are accepted. So
- *     `geo.probe`, which uses Anthropic's server-side web search, cannot move
- *     at all — an Anthropic key is required whatever else is decided.
+ *   - It HAS web search, but the wrong kind for this task. The `:online`
+ *     suffix and the `web` plugin both work and return `url_citation`
+ *     annotations — but the gateway runs the search and pastes the snippets
+ *     into the prompt. Asked directly, the model confirms it made no tool call.
+ *     Anthropic's own `web_search_20260209` server tool is refused ("tools[0]
+ *     must be a function tool definition"). That distinction is the whole
+ *     measurement: `geo.probe` asks whether CLAUDE'S OWN grounded answer names
+ *     this practice, because that is what a person using Claude would see.
+ *     Pointed at `:online` it would instead be measuring whether the gateway's
+ *     retriever surfaces the practice — a different question, and not one
+ *     anybody asked. So geo.probe stays on Anthropic and the key is needed
+ *     whatever else is decided.
  *
  * And the saving would be pennies: `seo.keyword-research` and
  * `geo.recommendations` are monthly, `gbp.reply-drafter` is gated. Two LLM
  * calls a month is not worth losing refusal detection on the review path.
- * Revisit only if the gateway gains refusals, effort and web search.
+ * Revisit only if the gateway gains refusals, effort, and the vendors' own
+ * server-side search tools rather than its own injected snippets.
  */
 export function llmEnv(env: MarketingEnv): string {
   const key = env.ANTHROPIC_API_KEY_PUBLIC;

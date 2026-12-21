@@ -365,8 +365,10 @@ deploy with `TRIGGER_PROJECT_REF_MARKETING=proj_… npm run deploy:marketing`.
    that workspace: one keyword-research run is a single Sonnet 5.5 call of at most
    16,000 output tokens.
    Do not substitute an OpenAI-compatible gateway such as SwitchRouter. It was tested on
-   2026-12-21 and rejected — no web access for `geo.probe`, no `output_config`, no
-   `betas`, and no legible refusals. `docs/gbp-access.md` records the evidence.
+   2026-12-21 and rejected — no `output_config`, no `betas`, no legible refusals, and its
+   web search is the gateway's own injected snippets rather than the model's server-side
+   search, which is the thing `geo.probe` exists to measure. `docs/gbp-access.md` records
+   the evidence, including the part the first pass got wrong.
 3. The request uses the `server-side-fallback-2026-07-01` beta (`fallbacks: "default"`):
    a policy decline is re-run on Anthropic's recommended model for that category.
 
