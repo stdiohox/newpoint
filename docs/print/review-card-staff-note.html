@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Newpoint Healthcare &mdash; Review cards: how to use them</title>
+<!--
+  STAFF NOTE THAT GOES WITH docs/print/review-card.html. Two Letter pages, for
+  the back office or the inside of a cupboard door. Not for patients.
+
+  IT RUNS TO TWO PAGES ON PURPOSE. It fits on one at about 9pt, and a reference
+  somebody has to squint at is a reference nobody checks. The type size here is
+  the same floor the card uses and for the same reason; print it double-sided
+  if the second sheet is a problem.
+
+  IT IS NOT OPTIONAL PAPERWORK. The review card's entire safety argument is
+  "a card sits on the counter and whoever wants one takes one" — and that is a
+  procedure, not a property of the card. The same card handed over by the
+  clinician who writes the prescriptions is a request from the prescriber; the
+  same card offered only to patients who seemed pleased is review gating. The
+  card cannot prevent either. This page is what prevents them, so the cards
+  should not go out without it.
+
+  THE REPLY RULES ARE THE DEPLOYED ONES, IN PLAIN ENGLISH. automation/ already
+  contains a reply drafter that enforces exactly these seven rules, a check
+  that routes a review mentioning self-harm to the clinical lead instead of
+  answering it, and a staff approval step at /crm/reviews. None of it is
+  deployed: the gbp tasks are still in NOT_YET_LIVE and the marketing zone has
+  never run (docs/gbp-access.md). Until that changes, replies get written by
+  hand in Google's own interface with nothing in front of the writer, and the
+  rules below are the only thing standing between the practice and a reply that
+  confirms in public that the reviewer is a psychiatric patient. When the
+  pipeline goes live, this page stays: a person still approves every reply.
+
+  Source of the seven rules: automation/src/trigger/marketing/gbp/reply-drafter.ts.
+  If they change there, change them here.
+
+  TO PRINT: open in a browser, Letter, scale 100%, background graphics ON,
+  headers and footers OFF. Committed as public/print/review-card-staff-note.pdf.
+-->
+<style>
+  /* 1in side margins: at 10.5pt that is a ~6.5in measure, about 80 characters
+     a line. The 7in full-width version ran to ~95, which is past the point
+     where the eye loses the start of the next line. */
+  @page { size: Letter; margin: 0.6in 1in; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #2a2822; font-size: 10.5pt; line-height: 1.46;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  header { display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 8px; border-bottom: 1.5px solid #435ba8; margin-bottom: 13px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 11.5pt; color: #131c2e; }
+  .brand img { width: 22px; height: 22px; }
+  .brand span { color: #5c584f; font-weight: 400; font-size: 9.5pt; margin-left: 3px; }
+  .doc { font-size: 9pt; color: #5c584f; text-align: right; }
+  h1 { font-size: 19pt; letter-spacing: -0.01em; margin: 0 0 3px; color: #131c2e; }
+  .lede { color: #403d36; margin: 0 0 13px; }
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #435ba8; margin: 14px 0 6px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { position: relative; padding-left: 15px; margin-bottom: 5px; }
+  li::before { content: ""; position: absolute; left: 0; top: 0.52em;
+    width: 5px; height: 5px; border-radius: 50%; background: #435ba8; }
+  li.no::before { content: "\00d7"; background: none; left: 0; top: 0;
+    width: auto; height: auto; color: #b3261e; font-weight: 700; font-size: 11pt; line-height: 1.5; }
+  ol { margin: 0; padding-left: 20px; }
+  ol li { padding-left: 2px; }
+  ol li::before { content: none; }
+  .say { background: #f4f2ed; border-left: 3px solid #435ba8; padding: 8px 13px; margin: 8px 0 0; }
+  .say em { font-style: normal; color: #131c2e; font-weight: 600; }
+  .stop { border: 1.5px solid #131c2e; border-radius: 6px; padding: 10px 14px; margin: 13px 0 0; }
+  .stop h3 { margin: 0 0 4px; font-size: 11pt; color: #131c2e; }
+  footer { margin-top: 15px; padding-top: 8px; border-top: 1px solid #d3cfc6;
+    font-size: 9pt; color: #5c584f; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="../../public/brand/newpoint-mark-color.png" alt="">Newpoint<span>Healthcare</span></div>
+  <div class="doc">For staff &mdash; not for patients<br>Review cards</div>
+</header>
+
+<h1>Review cards: how to use them</h1>
+<p class="lede">Print the cards from <strong>newpointnp.com/print/review-card.pdf</strong>, two to a sheet, and cut along the dashed line.</p>
+
+<h2>Where the cards go</h2>
+<ul>
+  <li>A stack on the front counter or at checkout, where anyone can take one without asking.</li>
+  <li>That is the whole system. The practice does not need to do anything else for it to work.</li>
+</ul>
+
+<h2>What must never happen</h2>
+<ul>
+  <li class="no">Never hand a card to a patient, and never leave them in an exam or consultation room. A card offered by the people who write the prescriptions is not a request anyone feels free to refuse.</li>
+  <li class="no">Never give one out during or straight after an appointment, and never from the clinician who treats that person.</li>
+  <li class="no">Never choose who gets one. Offering it only to patients who seemed pleased is <strong>review gating</strong> &mdash; Google prohibits it, and it makes the rating worthless to the people reading it.</li>
+  <li class="no">Never offer anything in return. No discount, no entry into a draw, no gift, not even a small one.</li>
+  <li class="no">Never write down, or remember out loud, who took a card, who scanned it, or who left a review.</li>
+  <li class="no">Never suggest what someone should write.</li>
+</ul>
+
+<div class="say">
+  If somebody asks, this is all that needs saying:<br>
+  <em>&ldquo;There are cards by the desk if you&rsquo;d like to leave a review.&rdquo;</em>
+</div>
+
+<h2>Replying to a review</h2>
+<p style="margin:0 0 8px">A reply is public and permanent, and it is written by the practice. A reply can reveal that someone is a patient even when their review does not &mdash; that is the mistake to avoid, and it is the practice&rsquo;s disclosure, not theirs. Every reply must follow all seven:</p>
+<ol>
+  <li>Do not say or imply the reviewer is or was a patient. Avoid the word &ldquo;your&rdquo;; use &ldquo;you&rdquo; only in &ldquo;thank you&rdquo;. Do not mention a visit, a wait, an experience or a feeling.</li>
+  <li>Name no provider, and use no title.</li>
+  <li>Use no clinical or health word at all &mdash; not even &ldquo;mental health&rdquo;.</li>
+  <li>Do not name the reviewer.</li>
+  <li>Do not repeat or quote any words from the review.</li>
+  <li>Give no phone number other than the practice line.</li>
+  <li>No claims, prices, offers, hours, addresses, links or titles.</li>
+</ol>
+<div class="say">
+  A reply that follows all seven, and the one already posted to the practice&rsquo;s only rating:<br>
+  <em>&ldquo;Thank you for the five stars. We appreciate you taking the time to leave a rating.&rdquo;</em>
+</div>
+
+<div class="stop">
+  <h3>If a review mentions self-harm, suicide, or a crisis</h3>
+  Do not reply to it publicly, and do not delete it. Tell the clinical lead the same day, and let them decide what happens next. A public reply to a review like that tells everyone who reads the listing something about the person who wrote it.
+</div>
+
+<footer>
+  Newpoint Healthcare Services, LLC &middot; In a crisis, call 988, any time. In an emergency, call 911.<br>
+  Reply rules: automation/src/trigger/marketing/gbp/reply-drafter.ts. Background: docs/gbp-access.md.
+</footer>
+</body>
+</html>

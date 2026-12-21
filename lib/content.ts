@@ -65,6 +65,12 @@ export const DELIVERY_LINE = 'In person or telehealth services across New Jersey
  */
 export const DELIVERY_SHORT = 'In person or by telehealth';
 
+/**
+ * The Google place record's CID. Used twice — the Maps link and the listing
+ * block — so it is named once. See `BUSINESS.listing` for where it came from.
+ */
+const GOOGLE_LISTING_CID = '2650341130345026309';
+
 export const BUSINESS = {
   /**
    * Canonical name per CLAUDE.md, defined in lib/nav.ts because the navbar
@@ -122,11 +128,17 @@ export const BUSINESS = {
    * and how a patient reads it. Google normalises the two, so NAP consistency is
    * not spent on it — but the ORDER, the suite and the ZIP must never drift.
    *
-   * `mapsHref` is a plain Maps SEARCH on the address string. No place id and no
-   * coordinates: neither is confirmed, and both are the kind of fact this file
-   * refuses to invent. Swap in the listing's own place URL once someone with
-   * the Owner login copies it — a search string can resolve to a neighbour in
-   * the same multi-tenant building.
+   * `mapsHref` IS NOW THE LISTING'S OWN PLACE URL, resolved 2026-12-21 from the
+   * owner account; the note on the field itself says how. It used to be a plain
+   * Maps SEARCH on the address string, which could land a patient at a
+   * neighbour's door in the same multi-tenant building.
+   *
+   * COORDINATES ARE STILL NOT PUBLISHED, and that costs nothing. The place
+   * record carries a latitude and longitude, but Google geocodes the postal
+   * address and uses the listing's own pin for proximity, so schema.org `geo`
+   * is not a ranking lever and publishing it would not move the pin a patient
+   * is actually sent to. The pin sits on the building rather than on Suite D;
+   * that is a job on the listing, and it is in OPEN_CLIENT_ITEMS.
    *
    * NEVER WRITE THE STREET AS "Dr." WITH A PERIOD. `assertTitlesQualified()`
    * walks this whole object looking for `/\bDr\.\s/`, because the clinician
@@ -144,8 +156,77 @@ export const BUSINESS = {
     country: 'US',
     /** One line, for the footer and anywhere a single string is wanted. */
     oneLine: '6 Colonial Lake Drive, Suite D, Lawrence Township, NJ 08648',
-    mapsHref:
-      'https://www.google.com/maps/search/?api=1&query=6+Colonial+Lake+Drive+Suite+D+Lawrence+Township+NJ+08648',
+    /**
+     * THE LISTING'S OWN PLACE URL, not a search string. `?cid=` is Google's
+     * canonical, permanent handle for one place record; it resolves to this
+     * practice and to nothing else.
+     *
+     * This replaced a Maps SEARCH on the address string, which an earlier note
+     * on this block flagged as provisional and asked be swapped out "once
+     * someone with the Owner login copies it". That happened on 2026-12-21:
+     * see `listing` below for where the id came from and how it was checked.
+     * The old search string could resolve to a neighbour in the same
+     * multi-tenant building, which on a clinic page is a patient at the wrong
+     * door.
+     *
+     * STABLE, NOT ETERNAL. A CID lasts as long as the place record does. If
+     * Google ever merges this listing with a duplicate, the surviving record
+     * has a different CID and this link would 404 or land on the wrong place.
+     * Re-check it whenever the listing is merged, moved or re-verified.
+     */
+    mapsHref: `https://www.google.com/maps?cid=${GOOGLE_LISTING_CID}`,
+  },
+
+  /**
+   * THE PRACTICE'S GOOGLE BUSINESS PROFILE, as handles rather than as copy.
+   *
+   * `cid` IS THE PLACE RECORD'S OWN ID, and it is NOT the id in the
+   * Business Profile editor's own URL. Those are different numbers: the
+   * editor's `/l/<id>` is an internal location id and `maps?cid=<that>`
+   * resolves to nothing. This value was read out of the review link that
+   * Google itself generates under "Ask for reviews" (decoded: the link is a
+   * base64url protobuf whose fixed64 field 1 is the CID), then checked by
+   * loading `maps?cid=` and confirming the page that came back was titled
+   * "NewPoint Healthcare Services, LLC". Both steps were done signed in as the
+   * owner account on 2026-12-21.
+   *
+   * `reviewHref` IS GOOGLE'S OWN LINK, COPIED, NOT CONSTRUCTED. It is the
+   * string in the "Get more reviews" panel of the profile. It opens the write
+   * review composer directly, which is two taps fewer than sending someone to
+   * the listing — and on a card at a front desk, two taps is most of the drop
+   * off. Do not hand-edit it: the trailing segment encodes which action Google
+   * opens, and the neighbouring value in the same page markup (`...EAI`) opens
+   * the listing instead of the composer.
+   *
+   * WHY ANY OF THIS IS IN THE REPO. The listing had one rating, from September
+   * 2025, when this was added. Review count and recency move a Local Pack
+   * result more than anything else the site can change, and unlike the rest of
+   * the Business Profile work it needs no API approval to start.
+   */
+  listing: {
+    cid: GOOGLE_LISTING_CID,
+    /**
+     * DO NOT PASTE THIS INTO `PHI_GOOGLE_REVIEW_URL`. That variable is the one
+     * thing still holding back the PHI zone's patient-targeted review-request
+     * path — `phi.review_requests`, `reviews.request-review` and the
+     * `review_request` SMS template are all written and waiting on it, and the
+     * automation README says in as many words that without the link no review
+     * text goes out. Having the URL in this file does not make that decision;
+     * it is a separate one, with its own preconditions: signed BAAs, the
+     * consent kind recorded per patient, and the exclusions in
+     * `automation/src/domain/eligibility/review-eligibility.ts` (adults only,
+     * no crisis in the last 90 days, the treating clinician's 24-hour veto, a
+     * 12-month cap). This constant exists for a printed card and for the
+     * `/review` redirect, neither of which knows who anybody is.
+     */
+    reviewHref: 'https://g.page/r/CQWT0kc358ckEBM/review',
+    /**
+     * The spoken and printed form. `/review` on the site 302s to `reviewHref`
+     * (next.config.ts). A patient can be told it out loud or type it off a
+     * card; the QR code goes straight to Google so the common path never
+     * depends on this site being up.
+     */
+    shortPath: '/review',
   },
 
   /**
@@ -458,7 +539,11 @@ const PAYER_GROUPS: readonly { readonly scope: string; readonly payers: readonly
        gated. Confirm and flip, or cut. */
     scope: 'Pennsylvania',
     payers: [
-      { name: 'Capital Blue Cross Pennsylvania', confirmed: false, review: HEADWAY_WHITAKER_REVIEW },
+      {
+        name: 'Capital Blue Cross Pennsylvania',
+        confirmed: false,
+        review: HEADWAY_WHITAKER_REVIEW,
+      },
       {
         name: 'Highmark Blue Cross Blue Shield Pennsylvania',
         confirmed: false,
@@ -627,8 +712,7 @@ export const FOOTER = {
     after: '.',
   },
   /** Not a disclaimer the practice invented; it is the one the old footer had. */
-  legalNote:
-    'This website is for general information only. It is not medical advice.',
+  legalNote: 'This website is for general information only. It is not medical advice.',
 } as const;
 
 export type Provider = {
@@ -800,7 +884,11 @@ export const PROVIDERS: Provider[] = [
       jpg560: '/images/providers/funmilayo-whitaker-560.jpg',
       jpg1120: '/images/providers/funmilayo-whitaker-1120.jpg',
       // The studio portrait as sent, uncropped.
-      portrait: { src: '/images/providers/funmilayo-whitaker-portrait.webp', width: 1122, height: 1402 },
+      portrait: {
+        src: '/images/providers/funmilayo-whitaker-portrait.webp',
+        width: 1122,
+        height: 1402,
+      },
       alt: 'Funmilayo Whitaker, DNP, FNP-BC, PMHNP-BC, psychiatric mental health nurse practitioner at Newpoint',
     },
     licensed: 'Licensed in New Jersey and Pennsylvania',
@@ -949,7 +1037,11 @@ export const PROVIDERS: Provider[] = [
       jpg1120: '/images/providers/anastasia-ofoegbu-2026-11-1120.jpg',
       // New headshot, client 2026-10-26: the 2400x3000 4:5 original
       // (design-research/assets/providers/source/) scaled to 1120x1400.
-      portrait: { src: '/images/providers/anastasia-ofoegbu-portrait.webp', width: 1120, height: 1400 },
+      portrait: {
+        src: '/images/providers/anastasia-ofoegbu-portrait.webp',
+        width: 1120,
+        height: 1400,
+      },
       alt: 'Anastasia O. Ofoegbu, DNP, FNP-BC, PMHNP-BC, psychiatric mental health nurse practitioner at Newpoint',
     },
     /**
@@ -1528,9 +1620,7 @@ export const SERVICE_PAGES: ServicePage[] = [
            to it. The anchor text is the service's own name, which is what the
            removed cards used to supply. "telehealth" was linked too until its
            service page was removed on 2026-10-19. */
-        bodyLinks: [
-          { phrase: 'medication management', href: '/services/medication-management' },
-        ],
+        bodyLinks: [{ phrase: 'medication management', href: '/services/medication-management' }],
       },
     ],
     faqs: [
@@ -2315,9 +2405,7 @@ export const SERVICE_PAGES: ServicePage[] = [
            outpatient care can give…") was removed by the client, 2026-11-02. */
         heading: 'Your treatment plan',
         body: 'Your plan is built around your goals. It can combine psychotherapy and counseling with medication management for the mental health conditions that come with substance use.',
-        bullets: [
-          'We review progress with you and adjust medication as needed.',
-        ],
+        bullets: ['We review progress with you and adjust medication as needed.'],
       },
       {
         /* THE FALL-THROUGH BLOCK, and the reason it exists: the card layout
@@ -2393,7 +2481,8 @@ export const CARE_GUIDE = {
         },
         {
           label: 'What it helps with',
-          value: 'Working through what you’re facing, understanding it better, and building ways to cope.',
+          value:
+            'Working through what you’re facing, understanding it better, and building ways to cope.',
         },
         { label: 'Medication', value: 'Not part of therapy itself.' },
       ],
@@ -2403,15 +2492,18 @@ export const CARE_GUIDE = {
       rows: [
         {
           label: 'What it is',
-          value: 'Clinical care for mental health conditions, from assessment and diagnosis to medication management.',
+          value:
+            'Clinical care for mental health conditions, from assessment and diagnosis to medication management.',
         },
         {
           label: 'What it helps with',
-          value: 'Understanding what’s going on, deciding whether medication could help, and managing a condition over time.',
+          value:
+            'Understanding what’s going on, deciding whether medication could help, and managing a condition over time.',
         },
         {
           label: 'Medication',
-          value: 'Prescribed by our psychiatric-mental health nurse practitioners, where appropriate.',
+          value:
+            'Prescribed by our psychiatric-mental health nurse practitioners, where appropriate.',
         },
       ],
     },
@@ -2695,8 +2787,7 @@ export const FAQ = {
    * `groups`, and INSURANCE.body's "If yours is not listed, ask us"). Nothing
    * here asserts anything verifiable about the practice.
    */
-  intro:
-    'Don’t see your question? Ask us when you reach out, and we’ll answer it before you book.',
+  intro: 'Don’t see your question? Ask us when you reach out, and we’ll answer it before you book.',
   groups: [
     {
       title: 'Getting started',
@@ -3008,8 +3099,7 @@ export const CONTACT_PAGE = {
   metaTitle: 'Contact | Psychiatric Care in NJ and PA',
   metaDescription:
     'Contact Newpoint for psychiatric care across New Jersey and Pennsylvania, by telehealth and in person. Call or email us to request an appointment.',
-  intro:
-    `Call or email us to request an appointment. ${DELIVERY_LINE}.`,
+  intro: `Call or email us to request an appointment. ${DELIVERY_LINE}.`,
   /**
    * CLIENT: no practice-wide inbox exists, so both named provider addresses are
    * listed rather than inventing an info@ or contact@.
@@ -3024,12 +3114,10 @@ export const CONTACT_PAGE = {
   // primary number and the other two as additional lines. It does not say which
   // is answered first, and it does not label any of them by state — the 215 area
   // code is an inference, not a published fact.
-  phoneNote:
-    'Try the main line first. The other two numbers reach the practice too.',
+  phoneNote: 'Try the main line first. The other two numbers reach the practice too.',
   // Same prohibition set as CONTACT.privacyNote and NEW_PATIENTS_PAGE.privacyBody,
   // including date of birth. /contact may be a patient's only read.
-  emailNote:
-    'Email goes straight to the providers.',
+  emailNote: 'Email goes straight to the providers.',
   /**
    * BOTH MODES, BOTH STATES, matching DELIVERY_LINE. This paragraph used to
    * bind the two states to telehealth and leave in-person attached to neither,
@@ -3158,6 +3246,7 @@ export const OPEN_CLIENT_ITEMS = [
   'FREE 15-MINUTE CONSULTATION, added 2026-10-19 on the client\'s instruction ("We also offer 15 minutes consultations free of charge"). It now appears in the FAQ, in step one of "What to expect" and "Getting started", and in the closing band\'s assurance row on nine pages. The site deliberately says nothing about HOW it works, because nobody has said: (1) who takes it, a provider or front-desk staff; (2) by phone, by video, or either; (3) new patients only, or anyone; (4) whether it is clinical (it must not imply an assessment, a diagnosis or a prescription happens in 15 minutes); (5) how to book it, if not the same call or email as an appointment; (6) whether a caller outside New Jersey and Pennsylvania can have one, since both providers are licensed in those two states only; (7) if a provider takes it, whether it starts a clinical relationship (documentation, what happens if a caller is in crisis). ALSO: /services lists "Psychiatric consultation" among treatment options, a different thing with nearly the same name; a reader can take the free one for that clinical one. Confirm what "Psychiatric consultation" is, or rename one of them. The FAQ answer and the band are written so a yes to any of these needs at most one added clause',
   'PRE-LAUNCH — MEDICAL WEIGHT MANAGEMENT: SIX FACTS, AND THE PAGE SHIPS WITHOUT ANY OF THEM. /services/weight-management was built on 2026-10-06 from a one-line brief and a competitor\'s flyer. Everything it asserts is either the client\'s own instruction (semaglutide, tirzepatide, weekly injections) or PROVIDERS[].credentials verbatim; everything below is what it had to refuse to say, and each one is a real question a patient asks before booking. (1) IS THIS OPEN TO NEW PATIENTS, or to existing psychiatric patients only, or both? The page cannot say, and the FAQ that would answer it is deliberately absent. This is the one that decides whether the page earns anything. (2) BRAND OR COMPOUNDED? The page names generic molecules only, which is true either way, and names no brand anywhere. If the practice dispenses or prescribes compounded semaglutide or tirzepatide that is a materially different claim with live FDA exposure, and the page would need to say so. (3) IN-OFFICE OR SELF-ADMINISTERED INJECTIONS? `modality` names no delivery mode because of this. The flyer implies a weekly visit; an at-home pen is the more common arrangement; neither is confirmed. (4) PRICE AND TERMS. The client declined an introductory offer on 2026-10-06, so nothing about money ships. If the flyer\'s "10% off your first month" is ever wanted, it needs the monthly price, the term, the expiry, and whether it applies to insurance-billed patients. (5) INSURANCE OR CASH-PAY. The FAQ answers this with what is true of US coverage generally and commits the practice to nothing. (6) DOES IT HOLD FOR BOTH PROVIDERS? app/providers/[slug]/page.tsx lists every SERVICE_PAGES entry on both provider pages, so adding this service has already asserted that both of them offer it. Both hold FNP-BC, so it is plausible for both — but it is the same practice-wide-versus-per-provider question the payer list and the ADHD line both carry, and nobody has answered it for this service either. (7) STATE PRESCRIPTIVE AUTHORITY, WHICH IS THE ONE THAT PUTS THIS SERVICE INSIDE THE PROVIDERS\' LEGAL SCOPE AT ALL. The page names FNP-BC, which is a BOARD CERTIFICATION and not a state authorization — healthcare-reviewer, 2026-10-06. Pennsylvania ties a CRNP\'s practice and prescriptive authority to the specialty registered WITH THE BOARD and requires a written collaborative agreement plus separately granted prescriptive authority; New Jersey prescribing runs under a joint protocol with a collaborating physician unless the APN qualifies for the practice-hours exemption. This repo holds no evidence either provider\'s NJ APN or PA CRNP credential is registered in the FAMILY specialty — the one candidate number, PA SP016195, carries no specialty, and every directory signal in research/ is psychiatric. Ask the practice to confirm family-specialty registration in both states, and that the PA collaborative agreement and the NJ joint protocol cover weight-management prescribing. Nothing on the page changes if the answers are yes. (8) WHICH APPOINTMENT IS THE INTAKE, AND THIS ONE HAS A CONSENT DIMENSION. The weight-management page says "an appointment" five times and never says which. The homepage says "Every new patient starts with the same comprehensive psychiatric evaluation", and /new-patients says it again. Either that is still true — in which case a patient enquiring about weight loss is being psychiatrically assessed and having a psychiatric record created, and the page should say so before they book — or it is no longer true, and the homepage now makes a claim on behalf of a service line that postdates it. There is a billing question underneath: a weight-management intake coded as a comprehensive psychiatric evaluation is an exposure of its own. CLOSE THIS ONE FIRST',
   'Exact legal business name from the LLC formation documents ("Newpoint" vs "New Point")',
+  "MAP PIN. OPENED 2026-12-21, when the listing's place record was resolved from the owner account (BUSINESS.listing). Google's pin for this place is 40.2583648, -74.7250653, which is what Maps gives a patient for driving directions, and it sits on the building — the practice is Suite D inside a multi-tenant address. THE ACTION IS ON THE LISTING, NOT IN THIS REPO: ask the practice to drop the pin at the door they want people at, inside the Business Profile. Publishing schema.org `geo` on the site would NOT move that pin and would not change ranking (Google geocodes the postal address and uses the GBP pin for proximity); it is omitted only because a second published coordinate that nobody has checked against the door is a thing to keep in step for no gain. If the pin is ever confirmed, adding `geo` to match it is optional.",
   'CLOSED 2026-12-19 — STREET ADDRESS. Kept, not deleted, because the next person to read lib/schema.ts will want to know what let the address ship. The practice\'s OWN Google Business Profile — which Newpoint manages, verified — publishes 6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648 with the phone number and domain this file already held. That is the practice making the claim in public, which is the written confirmation this item asked for, and it matches the three directories exactly. Now live in BUSINESS.address, both JSON-LD nodes, the footer and /contact. WHAT IS STILL OPEN from the original item: nothing about this office. The Morrisville PA address is a separate item below. The ORIGINAL ITEM, for the record: NOW THE HIGHEST-VALUE OPEN ITEM: the client has confirmed care is delivered in person as well as by telehealth, so the site claims in-person care and the organization is marked up as a MedicalClinic. Google expects an address on that type, a patient told they can be seen in person has nowhere to go, and Local Pack and Maps eligibility are blocked until it exists. The former "or confirm service-area only" alternative is closed — in-person care is confirmed. EVIDENCE NOW EXISTS: 6 Colonial Lake Drive, Suite D, Lawrence Township (Lawrenceville), NJ 08648 — named by Grow Therapy, Headway and U.S. News, across BOTH providers, and U.S. News pairs it with (609) 527-9438, which is already BUSINESS.phonePrimary. Needs the client to confirm in writing, and to confirm the suite format, before it ships',
   'Which states in-person care covers. A SECOND ADDRESS HAS SURFACED: Headway lists 803 West Trenton Avenue Ste 3, Morrisville, PA 19067 for Whitaker as "Location 1 of 2". This is the first Pennsylvania place-level signal in any Newpoint research and would relax CLAUDE.md\'s rule that in-person care is stated without a state. One platform, one provider, unconfirmed — it may be a Headway location rather than a Newpoint office',
   'State nursing license numbers for both providers, or confirmation they prefer not to publish them. CANDIDATES for Whitaker: NJ 26NJ00646400 (APN) and PA SP016195 (CRNP), per Grow Therapy and Headway. Note the two states use different regulatory titles for the same role — APN in New Jersey, CRNP in Pennsylvania — so publish each number with the right one. NOTHING FOUND FOR OFOEGBU IN EITHER STATE: the client confirmed on 2026-09-29 that she holds both, but no number for her appears on any directory, so both of hers have to come from the practice',
@@ -3165,7 +3254,7 @@ export const OPEN_CLIENT_ITEMS = [
   'PRE-LAUNCH — CERTIFYING BODY for the "board-certified" claim. The post-nominals imply one (PMHNP-BC and FNP-BC both expand to Board Certified) but no body is named anywhere in the source material and none is assumed here, which is why `hasCredential` stays out of the JSON-LD. RAISED TO PRE-LAUNCH ON 2026-10-02, when the client changed every "dual-certified" to "dual board-certified": the claim now ships in both providers\' bios, in the FAQ answer, on the homepage, and inside `description` on both Person nodes. The repo escalates an open item when the claim it guards starts shipping — the nine payers and the ADHD prescribing line were both raised on that trigger. Ask the practice to name the body (ANCC is the expected answer for both certifications, and expected is not confirmed)',
   'CLOSED 2026-12-19 — HOURS OF OPERATION. The client supplied the week in writing (Samuel): Monday to Friday 9am-5pm, Saturday 10am-2pm BY APPOINTMENT ONLY, Sunday closed. They are now in BUSINESS.hours, in openingHoursSpecification on both the clinic node and the organization ref, and visible in the footer and the /contact office card. The Google listing was corrected the same day and in the same session: it had been publishing Tuesday, Wednesday and Thursday as CLOSED, Monday ending at 4pm and Saturday at 4pm, so for an unknown length of time it was telling patients the practice was shut three days a week. Saturday\u2019s appointment-only caveat has no field in Google Business Profile, so it was added to the listing DESCRIPTION instead. STILL OPEN, and it is a different question: what the \u201Cexpanded schedule including weekends, evenings, and holidays by request\u201D for TELEHEALTH actually covers \u2014 the directories repeat that phrase verbatim and none of them quantifies it.',
   'PRE-LAUNCH — AGES SERVED. Confirmed age range (adults only, or across the lifespan as a practice policy). Headway lists CHILDREN AND ADOLESCENTS for Dr. Whitaker, which is the strongest paediatric signal in any Newpoint source and the reason this cannot wait: the site now names ADHD under "Conditions we prescribe for", and a parent reading that has nothing on the page telling them whether their child can be seen. STILL OPEN, AND THE EVIDENCE CONFLICTS: Grow Therapy says Whitaker serves adults 18-64 and elders 65+ with NO children, while Headway says she serves adults, adolescents AND children. Same clinician, two platforms, opposite answers. Paediatric psychiatric prescribing is not a claim to resolve from a directory field. RAISED TO PRE-LAUNCH ON 2026-10-01, when ADHD was added to "Conditions we prescribe for": it is the highest-paediatric-volume condition on that list, so a parent can now read a prescribing claim on a page that says nothing about age, and the one FAQ answer that addressed it was removed for being an extrapolation. See the ADHD prescribing-scope item below',
-  'SUBSTANCE USE AND ADDICTION MANAGEMENT — what the new page could not say. The service line itself is CONFIRMED (client, 2026-10-22) and /services/substance-use-and-addiction is built; these are the questions it was written around. (1) MEDICATION FOR ADDICTION: does the practice prescribe for substance use disorders themselves (buprenorphine for opioid use disorder, naltrexone, acamprosate and similar), and if so, under whose DEA registration and by telehealth or in person only? Buprenorphine is Schedule III, so the DEA telemedicine rules apply. The page names no medication and claims only medication management for the co-occurring mental health conditions until this is answered. (2) LEVEL OF CARE: confirm the practice offers no detox or withdrawal management, intensive outpatient program or residential care. The page says it helps people find more support when they need it. (3) 42 CFR PART 2: if the practice is a federally assisted program holding itself out as providing SUD treatment, Part 2 confidentiality applies to its records, and advertising this service may be what triggers it. Get the practice\'s view. (4) BOTH PROVIDERS? The page names both, which their own directory profiles support, but the practice has not said so per provider. (5) AGES SERVED, as for every service.',
+  "SUBSTANCE USE AND ADDICTION MANAGEMENT — what the new page could not say. The service line itself is CONFIRMED (client, 2026-10-22) and /services/substance-use-and-addiction is built; these are the questions it was written around. (1) MEDICATION FOR ADDICTION: does the practice prescribe for substance use disorders themselves (buprenorphine for opioid use disorder, naltrexone, acamprosate and similar), and if so, under whose DEA registration and by telehealth or in person only? Buprenorphine is Schedule III, so the DEA telemedicine rules apply. The page names no medication and claims only medication management for the co-occurring mental health conditions until this is answered. (2) LEVEL OF CARE: confirm the practice offers no detox or withdrawal management, intensive outpatient program or residential care. The page says it helps people find more support when they need it. (3) 42 CFR PART 2: if the practice is a federally assisted program holding itself out as providing SUD treatment, Part 2 confidentiality applies to its records, and advertising this service may be what triggers it. Get the practice's view. (4) BOTH PROVIDERS? The page names both, which their own directory profiles support, but the practice has not said so per provider. (5) AGES SERVED, as for every service.",
   'Named therapy modalities offered (CBT, DBT, EMDR, and similar), if any. UPDATED 2026-10-19: the practice\'s brochure now lists "Psychotherapy & Counseling" as a service in its own right, and the homepage says the practice offers psychotherapy and supportive counseling. The brochure does NOT say who delivers it (the only delivery evidence is Whitaker\'s Headway profile; Ofoegbu is listed for medication management only) or which modalities, so no provider may be bound to it and none is named on /services. RAISED IN PRIORITY: the owners confirmed on 2026-09-29 that medication management is delivered combined with psychotherapy, and /services now names that as a way visits run — so the site asserts psychotherapy happens while still being unable to say what kind, who delivers it, or whether it is a visit of its own. It is also the obvious fourth service page. FOUR CANDIDATES NOW EXIST AND THEY DISAGREE: Grow says Compassion Focused for Whitaker; Headway says Motivational Interviewing, Behavior Modification and Cognitive Behavioral Family Therapy for her. Headway does corroborate the owners on delivery — it lists "individual therapy" and "family therapy" as care types — but ONLY for Whitaker. Ofoegbu\'s care type there is medication management alone, which is directly relevant to the CLIENT question in app/services/page.tsx about binding providers to services',
   /* The ADHD item was REMOVED on 2026-10-01, closed rather than dropped. It
      asked whether ADHD is treated at all; both providers publish it, it has
@@ -3174,13 +3263,13 @@ export const OPEN_CLIENT_ITEMS = [
      insomnia/sleep half of that item closed with it — sleep is in
      WHAT_WE_TREAT.conditions and is not in the prescribing list, which is the
      state the client asked for. */
-  'ADHD PRESCRIBING SCOPE — CLOSE THIS BEFORE LAUNCH. ADHD is named in "Conditions we prescribe for" on /services/medication-management at the client\'s instruction of 2026-10-01. The page names no medication and no drug class anywhere, so nothing on it asserts a controlled substance, and the line is publishable as it stands BECAUSE ADHD PHARMACOTHERAPY IS NOT EXCLUSIVELY CONTROLLED — atomoxetine, guanfacine and bupropion need no DEA registration. That is very likely the answer, and it is the one the practice has never given. Four parts to the question, and a no to any of them changes the page: (1) does the practice prescribe stimulants for ADHD, and under whose DEA registration; (2) if not, does it prescribe non-stimulants for ADHD, which is what keeps the line true; (3) does it hold for BOTH providers, since this list is practice-wide and Ofoegbu\'s Headway care type is medication management alone; (4) does it hold by TELEHEALTH, which is how most of this practice\'s care is delivered and the most regulated corner of controlled-substance prescribing. If the answer to (1) and (2) is no, the ADHD chip comes out of that list and stays in WHAT_WE_TREAT.conditions, where it is a treating claim both providers publish. SEE ALSO the age-range item above: ADHD is the highest-paediatric-volume condition on that list, so publishing it raises the stakes on an age range the site still cannot state',
+  "ADHD PRESCRIBING SCOPE — CLOSE THIS BEFORE LAUNCH. ADHD is named in \"Conditions we prescribe for\" on /services/medication-management at the client's instruction of 2026-10-01. The page names no medication and no drug class anywhere, so nothing on it asserts a controlled substance, and the line is publishable as it stands BECAUSE ADHD PHARMACOTHERAPY IS NOT EXCLUSIVELY CONTROLLED — atomoxetine, guanfacine and bupropion need no DEA registration. That is very likely the answer, and it is the one the practice has never given. Four parts to the question, and a no to any of them changes the page: (1) does the practice prescribe stimulants for ADHD, and under whose DEA registration; (2) if not, does it prescribe non-stimulants for ADHD, which is what keeps the line true; (3) does it hold for BOTH providers, since this list is practice-wide and Ofoegbu's Headway care type is medication management alone; (4) does it hold by TELEHEALTH, which is how most of this practice's care is delivered and the most regulated corner of controlled-substance prescribing. If the answer to (1) and (2) is no, the ADHD chip comes out of that list and stays in WHAT_WE_TREAT.conditions, where it is a treating claim both providers publish. SEE ALSO the age-range item above: ADHD is the highest-paediatric-volume condition on that list, so publishing it raises the stakes on an age range the site still cannot state",
   'Whether the practice holds in-network contracts with the listed payers, or accepts them while billing out of network. The site says "accept" throughout, which is the weaker and safer claim',
   "CONFIRM THE NINE PLANS NOW PUBLISHED UNDER CLIENT-REVIEW, or cut them. THIS ITEM CHANGED ON 2026-10-01 AND IT IS NOW URGENT RATHER THAN HOUSEKEEPING. Until then these names sat in PAYER_GROUPS with `confirmed: false` and appeared nowhere a patient or a crawler could see them. The client asked for them to be published, so they now render on /insurance under a `review` note sourced to Dr. Whitaker's Headway profile (https://care.headway.co/providers/funmilayo-whitaker-2). They are: Oscar, Oxford, Carelon Behavioral Health, Capital Blue Cross Pennsylvania, Highmark Blue Cross Blue Shield Pennsylvania, Independence Blue Cross Pennsylvania (Virtual National Network), Geisinger, Blue Cross Blue Shield of Massachusetts and The Health Plan. WHAT THE PRACTICE IS BEING ASKED TO CONFIRM, for each name: that NEWPOINT accepts it directly, not that a marketplace is contracted for it — a patient who books through Headway or Grow Therapy is billed by the marketplace — and that it holds for Dr. Ofoegbu as well as Dr. Whitaker. A patient who reads one of these names, books on that basis and is then billed out of network has been told something nobody at the practice has confirmed. FOUR OF THE NINE ARE BETTER EVIDENCED THAN THE NOTE SAYS, so do not spend equal attention on all of them: Oscar, Oxford, Carelon Behavioral Health and Blue Cross Blue Shield of Massachusetts are on DR. OFOEGBU'S Headway profile as well as Dr. Whitaker's, which answers the \"and for Dr. Ofoegbu\" half for those four. The dictated note is carried verbatim on all nine anyway, because the practice-wide half is open for every one of them. To confirm one, set `confirmed: true` and delete its `review` note; the homepage card, its \"and N more\" count and the JSON-LD then pick it up too, none of which the review note touches. TO CUT ONE, IT DEPENDS WHICH: for the six that arrived with this instruction, delete the entry; for Capital Blue Cross Pennsylvania, Highmark Blue Cross Blue Shield Pennsylvania and Independence Blue Cross Pennsylvania, cutting means reverting to the repo's shorter name with `confirmed: false` and no `review`, because those three were corroborated candidates on Grow Therapy and Headway before the client's list existed and deleting them would throw that away. The seven payers from the practice's own site are unaffected",
   'PRE-LAUNCH — INDEPENDENCE BLUE CROSS: ALL PLANS, OR THE VIRTUAL NATIONAL NETWORK ONLY? The page currently names "Independence Blue Cross Pennsylvania (Virtual National Network)", which is the spelling the client supplied from Dr. Whitaker\'s Headway profile. It is the one entry on the wall that names a NETWORK rather than a carrier, on a page whose copy policy is "accept, never in network", and it narrows badly in both directions: an Independence member on Keystone HMO or Personal Choice reads it as "my plan is not listed", while a reader who takes the parenthetical at face value has been told the practice participates in a specific network nobody has confirmed. Two answers close it — "all Independence plans", which makes the entry plain "Independence Blue Cross", or "that network only", which makes the parenthetical a claim the practice has to stand behind',
   'PRE-LAUNCH — CONFIRM ALL NEWLY ADDED INSURANCE PLANS. The nine plans published under CLIENT-REVIEW on 2026-10-01 are listed name by name in the payer item above, with what has to be confirmed for each. This entry exists so the question appears in the pre-launch pass as well as in the payer section: no plan added on 2026-10-01 should still be carrying a `review` note on launch day. Either it is confirmed and `confirmed: true`, or it comes off the page',
-  "The two plans in the 2026-10-01 list whose names do not place them: Blue Cross Blue Shield of Massachusetts and The Health Plan, both now under the \"Other plans\" heading on /insurance. Massachusetts is not a state this practice serves, and this repo previously excluded that name as a Headway national-network artifact; it is listed now because the client asked for it, and it is grouped apart because claiming it as a New Jersey or Pennsylvania plan would be wrong. \"The Health Plan\" states no state, carrier family or network at all — it matches a West Virginia and Ohio carrier of exactly that name, which nothing here assumes. THE RISK HERE IS LICENSURE, NOT ONLY BILLING: both providers are licensed in New Jersey and Pennsylvania only, and for telehealth the governing location is the PATIENT'S, so a Massachusetts resident who recognises their own plan on this page has been given a reason to enquire about care the practice cannot lawfully deliver to them where they are. Nothing beside the wall states the two-state limit; the only place on the page that does is the hero intro. Confirm what each plan actually is, whether either belongs on a two-state practice's list, and whether the list needs a visible scope line",
-  "ONE DECISION THE CLIENT STILL OWES ON THE PUBLISHED PLANS: whether /insurance should say, visibly, that some of the plans listed are still being confirmed. As it stands all sixteen names render identically under \"We accept the plans below\", so a patient cannot tell the seven the practice confirmed from the nine it has not. Adding a hedge was NOT done unilaterally — it softens the client's own instruction to publish them, and that is their call to make. The page already owns a string for it if they want one: INSURANCE.unconfirmedScopeNote. This item closes either way, by confirming the nine or by adding the line",
+  'The two plans in the 2026-10-01 list whose names do not place them: Blue Cross Blue Shield of Massachusetts and The Health Plan, both now under the "Other plans" heading on /insurance. Massachusetts is not a state this practice serves, and this repo previously excluded that name as a Headway national-network artifact; it is listed now because the client asked for it, and it is grouped apart because claiming it as a New Jersey or Pennsylvania plan would be wrong. "The Health Plan" states no state, carrier family or network at all — it matches a West Virginia and Ohio carrier of exactly that name, which nothing here assumes. THE RISK HERE IS LICENSURE, NOT ONLY BILLING: both providers are licensed in New Jersey and Pennsylvania only, and for telehealth the governing location is the PATIENT\'S, so a Massachusetts resident who recognises their own plan on this page has been given a reason to enquire about care the practice cannot lawfully deliver to them where they are. Nothing beside the wall states the two-state limit; the only place on the page that does is the hero intro. Confirm what each plan actually is, whether either belongs on a two-state practice\'s list, and whether the list needs a visible scope line',
+  'ONE DECISION THE CLIENT STILL OWES ON THE PUBLISHED PLANS: whether /insurance should say, visibly, that some of the plans listed are still being confirmed. As it stands all sixteen names render identically under "We accept the plans below", so a patient cannot tell the seven the practice confirmed from the nine it has not. Adding a hedge was NOT done unilaterally — it softens the client\'s own instruction to publish them, and that is their call to make. The page already owns a string for it if they want one: INSURANCE.unconfirmedScopeNote. This item closes either way, by confirming the nine or by adding the line',
   'Exact payer plan names and any sub-plans, confirmed against the practice records. The list was scraped from an unseparated string on the live site',
   'Whether patients receive their treatment plan in writing',
   'PRE-LAUNCH — UPDATE DR. WHITAKER\'S HEADWAY PROFILE TO 17 YEARS BEFORE LINKING IT. The practice confirmed 15 on 2026-10-02 and raised it to 17 on 2026-11-02, and the site now says so in her bio, her Experience row and `description` on her Person node. Her Headway profile still says 10 (research/directories/headway-whitaker.txt). Grow Therapy already says 15 and agrees; the U.S. News capture carries no figure at all, so neither of those is blocked. The claim ships on her bio, her Experience row, `description` on her Person node, AND the provider cards on the homepage and /providers, which are the two highest-traffic surfaces carrying it. HER HEADWAY URL IS DELIBERATELY NOT IN sameAs, and must not be added until the profile is updated: sameAs tells a search engine "this is the same person", so linking a profile that disagrees about her career length publishes the disagreement rather than the fact. DR. OFOEGBU\'S HEADWAY PROFILE IS BLOCKED TOO, on two counts: it says 8 years where the practice now gives 16 years of direct patient care (2026-11-02), and as of 2026-10-03 it lists Igbo, Yoruba and English where the practice has confirmed English and Igbo',
@@ -3191,7 +3280,7 @@ export const OPEN_CLIENT_ITEMS = [
   'Service-section footage. Every card on the homepage services section currently reuses the hero clip, which shows a person in a meadow. On a behavioral-health service tile that reads as an implied treatment outcome, which is the same category as a testimonial. Replacement clips must not depict a patient or imply an outcome',
   'Optional upgrade only, no longer a gap: written permission or brand assets for insurer logos, if the practice ever wants payer marks instead of the typographic wall',
   'Patient testimonials with documented consent, if the practice wants them later',
-  'Reshoot of both provider portraits at 2000px or more with headroom, to unlock the deferred hero treatment. HALF DONE, 2026-10-19: a studio portrait of Funmilayo Whitaker arrived and replaced her selfie (the 560/1120 squares and the 600/1200 cards). It has headroom but is 1122x1402, under the 2000px asked for. Since the same day the homepage cards show both portraits at native resolution, uncropped for Whitaker, so head size no longer matches between the two. The 560/1120 squares are still the tight upscaled crops. Still needed: Anastasia Ofoegbu\'s portrait, and Whitaker\'s original at full resolution if one exists',
+  "Reshoot of both provider portraits at 2000px or more with headroom, to unlock the deferred hero treatment. HALF DONE, 2026-10-19: a studio portrait of Funmilayo Whitaker arrived and replaced her selfie (the 560/1120 squares and the 600/1200 cards). It has headroom but is 1122x1402, under the 2000px asked for. Since the same day the homepage cards show both portraits at native resolution, uncropped for Whitaker, so head size no longer matches between the two. The 560/1120 squares are still the tight upscaled crops. Still needed: Anastasia Ofoegbu's portrait, and Whitaker's original at full resolution if one exists",
   'WEIGHT MANAGEMENT BRAND NAMES, added 2026-11-02. The intro now says "semaglutide (Wegovy®) and tirzepatide (Zepbound®)" with a not-affiliated line. CONFIRM THE PRACTICE PRESCRIBES THESE BRANDED PRODUCTS: if it uses compounded semaglutide or tirzepatide, naming a brand implies an FDA-approved product it is not supplying, and the brands must come off. Ozempic and Mounjaro were also requested and were left out: both are approved for type 2 diabetes, not weight management, so naming them on a weight-loss page advertises an unapproved use',
   'BORDERLINE PERSONALITY DISORDER ON THE MEDICATION LIST, added 2026-11-02 at the client\'s instruction. /services/medication-management lists it under "We offer medication management for conditions including". No medication is approved for BPD and its first-line treatment is psychotherapy, so confirm the practice wants it on the medication page and not only on the practice-wide "Conditions we treat" list, where it now also appears. The list\'s hedge ("does not mean medication is the answer in every case") covers it meanwhile',
 ] as const;

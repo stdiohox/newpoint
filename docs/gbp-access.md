@@ -143,3 +143,77 @@ project `proj_xueejjzxufoytsmtozfo`. Five tasks then come up together:
 
 Until that key exists, Business Profile API access buys nothing: `gbp.sync` and the reply
 drafter would fail on the same check.
+
+---
+
+## What does not wait for Google: asking for reviews
+
+Added 2026-12-21. Everything above is blocked on Google's queue or on a key only
+Samuel can paste. This is not.
+
+The profile has **one** rating — five stars, September 2025, no text — and it is now
+answered. Review count and recency move a Local Pack result more than anything else
+this repo can change, so the practice needs a way to ask.
+
+**Print `public/print/review-card.pdf` and put the cards on the front desk.**
+`newpointnp.com/print/review-card.pdf` reaches it from any device; it is `noindex`.
+Two cards to a Letter sheet, cut along the dashed line. The source is
+`docs/print/review-card.html`, and the long comment at the top of that file records
+every constraint the copy has to meet — read it before changing a word.
+
+**Why a card, and not a text message or an email.** Writing to patients to ask for a
+review would mean holding a list of people who attend a psychiatric practice and
+sending them mail about it. A card on the counter is picked up by whoever wants one:
+the practice records nothing about who was asked, who scanned or who reviewed, and
+nothing leaves the building that ties a named person to this practice. Do not turn
+this into a campaign without a signed BAA and a decision made above this repo.
+
+**The cards do not go out alone.** Print
+`public/print/review-card-staff-note.pdf` with them and put it where the front desk
+will see it. The card's whole safety argument is "a stack on the counter, whoever
+wants one takes one" — and that is a procedure, not a property of the card. The same
+card handed over by the clinician who writes the prescriptions is a request from the
+prescriber; the same card offered only to patients who seemed pleased is review
+gating. The note says so, in the words staff need: leave them on the counter, never
+hand one over, never in a consultation room, never selectively, never with anything
+offered in return, and never write down who took one.
+
+**Replies are the part that is still manual, and it is the part that can disclose.**
+A reply is written by the practice and is public forever, and a reply can reveal that
+the reviewer is a patient even when their review does not — "thank you for trusting
+us with your care" is the classic version. `automation/` already contains a drafter
+that enforces seven rules, a check that routes any review mentioning self-harm to the
+clinical lead instead of answering it, and a staff approval step at `/crm/reviews`.
+None of it is deployed: `gbp` is still in `NOT_YET_LIVE` and the marketing zone has
+never run (see the section below). Until it is, the seven rules are printed in plain
+English on page two of the staff note, and they are the only thing in front of
+whoever types a reply into Google. **Do not put the cards out without that page.**
+
+**The link.** `https://g.page/r/CQWT0kc358ckEBM/review`, which Google generates under
+"Ask for reviews" in the profile. It is written in three places — `BUSINESS.listing`
+in `lib/content.ts`, the `/review` redirect in `next.config.ts`, and the QR payload
+recorded in the card's HTML — and `scripts/check-review-card.mjs` fails the lint if
+they drift. The QR code points at Google directly so a scan never depends on this
+site; `newpointnp.com/review` is printed as words and 302s to the same place.
+
+**The place record.** The listing's CID is `2650341130345026309`. This is NOT the id
+in the profile editor's own URL — that one is an internal location id, and
+`maps?cid=<that>` resolves to nothing. The CID was decoded from the review link and
+checked by loading `https://www.google.com/maps?cid=2650341130345026309` and
+confirming the page came back as "NewPoint Healthcare Services, LLC". It is now what
+the site's `hasMap` and `sameAs` point at.
+
+**Still outstanding on the profile**, none of which needs the API:
+
+- **Photos.** The strongest conversion lever on a listing, and there are none. These
+  have to be real pictures of the suite, the waiting area and the entrance; a phone
+  camera is fine. Nothing generated or stock may go on a real clinic's listing.
+- **"Located in: Burnswick Village Apartments."** Not editable — there is no such
+  field in the profile editor; Google derives it. It needs a Maps "Suggest an edit"
+  or a Business Profile support case.
+- **The map pin** sits on the building, not on Suite D. Ask the practice to move it
+  to the door they want patients at.
+- **Fairless Hills, PA (225 Lincoln Hwy #176)**, which Google's AI Overview cites for
+  this business. The owner account manages exactly one listing, so whatever that is,
+  it is not under the practice's control. If it is a duplicate it is a suspension
+  risk and should be reported.

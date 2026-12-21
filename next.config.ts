@@ -85,6 +85,52 @@ const legacyRedirects = [
   },
 ];
 
+/**
+ * Short paths that leave the site.
+ *
+ * These are NOT legacy redirects and are deliberately a separate array: nothing
+ * ever linked to them, and their destinations are third-party URLs that this
+ * practice does not control.
+ *
+ * 302, NOT 301. A permanent redirect is cached by browsers and by Google, and
+ * the destination here is a Google-generated link that the practice could in
+ * principle have reissued. A 302 can be changed and take effect the same day;
+ * a cached 301 to a dead link cannot.
+ */
+const outboundShortlinks = [
+  {
+    /**
+     * `/review` -> the practice's Google review composer.
+     *
+     * The destination is BUSINESS.listing.reviewHref, written out here because
+     * next.config.ts runs in the Next build's own context and importing from
+     * lib/ would pull the whole copy file — and everything it imports — into
+     * the config graph. Both copies are the same string and both are checked
+     * by scripts/check-review-card.mjs, which `npm run lint` runs; if one is
+     * edited, change the other.
+     *
+     * WHY A SHORT PATH EXISTS AT ALL. The printed card's QR code points
+     * straight at Google, so the fast path never depends on this site. This is
+     * the slow path: the thing a receptionist can say out loud and a patient
+     * can type. It also means the practice can be moved to a different review
+     * destination without reprinting anything that carries only the words.
+     */
+    source: '/review',
+    destination: 'https://g.page/r/CQWT0kc358ckEBM/review',
+    statusCode: 302,
+    /*
+     * NEVER INSTRUMENT THIS PATH. No UTM on the destination, no click
+     * redirector, no analytics event, and if analytics is ever added to this
+     * site, `/review` is not a conversion to be tracked. A hit here means
+     * somebody who was handed a card at a psychiatric practice typed the URL;
+     * the platform access log already holds an IP and a timestamp against
+     * that, which is as much as should ever exist. The card was built so that
+     * the practice records nothing about who was asked or who reviewed, and
+     * measuring this path is how that quietly stops being true.
+     */
+  },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -135,7 +181,7 @@ const nextConfig: NextConfig = {
     qualities: [75, 82, 88, 90],
   },
   async redirects() {
-    return legacyRedirects;
+    return [...legacyRedirects, ...outboundShortlinks];
   },
   /**
    * Cache the provider photos. The large portraits are lossless at the exact
@@ -164,6 +210,16 @@ const nextConfig: NextConfig = {
            (docs/lead-crm.md). For patients who asked to be contacted, not a
            search result. Source: docs/forms/new-patient-intake.html. */
         source: '/forms/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
+        /* Print assets for the practice's own staff — the review card at the
+           front desk, and anything that joins it. Reachable by URL so the
+           office can print one from whatever device is to hand, but never a
+           search result: a clinic ranking for its own "please review us" card
+           would be a worse result than the pages that are meant to rank.
+           Source: docs/print/. */
+        source: '/print/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
     ];

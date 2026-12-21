@@ -103,8 +103,7 @@ export function medicalClinicSchema() {
     alternateName: BUSINESS.shortName,
     url: BUSINESS.domain,
     slogan: BUSINESS.tagline,
-    description:
-      `Outpatient psychiatric and behavioral health nurse practitioner practice. ${DELIVERY_LINE}. Psychiatric evaluation and medication management.`,
+    description: `Outpatient psychiatric and behavioral health nurse practitioner practice. ${DELIVERY_LINE}. Psychiatric evaluation and medication management.`,
     medicalSpecialty: 'Psychiatric',
     telephone: BUSINESS.phonePrimary,
     faxNumber: BUSINESS.fax,
@@ -117,6 +116,15 @@ export function medicalClinicSchema() {
     // same business.
     address: postalAddress(),
     hasMap: BUSINESS.address.mapsHref,
+    // `sameAs` ON THE CLINIC NODE, ADDED 2026-12-21, and it is one link on
+    // purpose. sameAs is for profiles that are unambiguously THIS entity
+    // elsewhere; the place record is exactly that, and it is the practice's
+    // own, so naming it is the clearest statement that the site and the
+    // listing are one business. The practitioner directories that also carry
+    // these providers are NOT listed here: they are marketplaces that compete
+    // for the same searches, and a Person node's sameAs note (further down)
+    // explains why the same restraint applies there.
+    sameAs: [BUSINESS.address.mapsHref],
     // `areaServed` STAYS, and is not made redundant by the address. The address
     // is where the practice is; areaServed is where it may treat people, which
     // for a telehealth practice licensed in two states is much larger. Removing
@@ -358,8 +366,7 @@ export function contactPageSchema() {
     '@id': `${BUSINESS.domain}/contact#page`,
     url: `${BUSINESS.domain}/contact`,
     name: `Contact ${BUSINESS.legalName}`,
-    description:
-      `Phone, email, and appointment requests for Newpoint Healthcare Services. ${DELIVERY_LINE}.`,
+    description: `Phone, email, and appointment requests for Newpoint Healthcare Services. ${DELIVERY_LINE}.`,
     isPartOf: { '@id': ORG_ID },
     mainEntity: { '@id': ORG_ID },
     /**

@@ -1,0 +1,7 @@
+{
+  "_": "sha256 of each HTML at the time its PDF in public/print/ was produced. scripts/check-review-card.mjs fails if an HTML has changed since.",
+  "sources": {
+    "docs/print/review-card.html": "39578fc7d7455a0ebe7357db58587ab2e71c4b8c781cbe51e8c8bd410a0c24b9",
+    "docs/print/review-card-staff-note.html": "534edfb08089c06a78adf5b47c581d3136ae49c6b222c53b1bbe8d2fd5d27d11"
+  }
+}

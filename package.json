@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . && node scripts/check-widths.mjs",
+    "lint": "eslint . && node scripts/check-review-card.mjs && node scripts/check-widths.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {
