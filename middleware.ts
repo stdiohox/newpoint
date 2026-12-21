@@ -20,8 +20,21 @@ import { CRM_COOKIE_OPTIONS, withSessionMaxAge } from '@/lib/crm/cookies';
  * it never sees the noindex, and pages already indexed linger as bare URLs.
  * sitemap.xml 404s there, so the domain advertises no URLs while it holds.
  */
-const HOLDING_HOSTS = new Set(['newpointnp.com', 'www.newpointnp.com']);
+/**
+ * The practice's real domain, and the only host whose pages may be indexed.
+ *
+ * It is one set used for two jobs, because it is one fact: these are the hosts
+ * that are the website. Holding mode rewrites exactly these to /holding; every
+ * OTHER host is a copy of the site and is told not to be indexed (see
+ * `noindexNonProductionHost`).
+ */
+const PRODUCTION_HOSTS = new Set(['newpointnp.com', 'www.newpointnp.com']);
 const NOINDEX = 'noindex, nofollow';
+
+/** Lowercased, port and trailing FQDN dot stripped: `newpointnp.com.` is the same host. */
+function hostOf(request: NextRequest) {
+  return (request.headers.get('host') ?? '').toLowerCase().split(':')[0].replace(/\.$/, '');
+}
 
 /**
  * /crm, the staff lead CRM (docs/lead-crm.md), on every host:
@@ -43,7 +56,8 @@ async function crm(request: NextRequest) {
         setAll: (list) => {
           for (const { name, value } of list) request.cookies.set(name, value);
           response = NextResponse.next({ request });
-          for (const { name, value, options } of list) response.cookies.set(name, value, withSessionMaxAge(options));
+          for (const { name, value, options } of list)
+            response.cookies.set(name, value, withSessionMaxAge(options));
         },
       },
     });
@@ -54,16 +68,58 @@ async function crm(request: NextRequest) {
   return response;
 }
 
+/**
+ * EVERY HOST THAT IS NOT THE PRACTICE'S DOMAIN IS TOLD NOT TO BE INDEXED.
+ *
+ * Added 2026-12-21, after finding `newpoint-rho.vercel.app` serving the entire
+ * live site — `index, follow`, `Allow: /`, the full MedicalClinic JSON-LD with
+ * the practice's name, address and phone — and showing up in Google's results
+ * for the practice's own name. Two further copies, `newpoint-black.vercel.app`
+ * and `newpointhealthcare.netlify.app`, were indexed and now 404.
+ *
+ * WHY IT MATTERS MORE HERE THAN ON AN ORDINARY SITE. A second indexable copy is
+ * usually a duplicate-content nuisance. On a local business it is worse: the
+ * copy asserts the same name, address and phone and the same LocalBusiness
+ * node, so Google is shown two websites claiming to BE this practice. The
+ * entire point of the address, hours and listing work is to leave exactly one
+ * answer to "is the site and the listing the same business", and a second site
+ * saying the same things is the one thing that reintroduces the doubt.
+ * It is also a clinic: a patient who lands on a stale deployment from a search
+ * result gets whatever that build said about hours, address and the crisis
+ * line, forever, with nobody watching it.
+ *
+ * A CANONICAL TAG IS NOT ENOUGH, which is the trap. Every page already emits an
+ * absolute `<link rel="canonical">` to www.newpointnp.com, and Google indexed
+ * the preview anyway — a canonical is a hint it may ignore. `X-Robots-Tag` is a
+ * directive it may not.
+ *
+ * THE HEADER, NOT A robots.txt DISALLOW, AND DELIBERATELY SO. A crawler barred
+ * from a URL never fetches it, so it never sees the noindex, and anything
+ * already indexed lingers as a bare URL. The same reasoning is written out for
+ * the holding hosts above and for /forms and /print in next.config.ts. Preview
+ * hosts therefore keep serving robots.txt with `Allow: /`.
+ *
+ * This does not change what any host SERVES. Previews and localhost still render
+ * the whole site, so a build can still be reviewed on its *.vercel.app alias —
+ * which is how this repo reviews them, previews being behind Vercel auth.
+ */
+function noindexNonProductionHost() {
+  const response = NextResponse.next();
+  response.headers.set('X-Robots-Tag', NOINDEX);
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === '/crm' || path.startsWith('/crm/')) return crm(request);
 
+  /* Before holding mode, so a preview is noindexed whether or not the domain
+     is holding. /crm is already noindex on every host, above. */
+  if (!PRODUCTION_HOSTS.has(hostOf(request))) return noindexNonProductionHost();
+
   if (process.env.MAINTENANCE_MODE !== 'true') return NextResponse.next();
 
-  // Lowercased, port and trailing FQDN dot stripped: `newpointnp.com.` is the
-  // same host and would otherwise get the full site.
-  const host = (request.headers.get('host') ?? '').toLowerCase().split(':')[0].replace(/\.$/, '');
-  if (!HOLDING_HOSTS.has(host)) return NextResponse.next();
+  if (!PRODUCTION_HOSTS.has(hostOf(request))) return NextResponse.next();
 
   // Allow, not Disallow — see above. No Sitemap line, because it 404s here.
   if (request.nextUrl.pathname === '/robots.txt') {
