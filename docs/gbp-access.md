@@ -121,28 +121,69 @@ of `NOT_YET_LIVE` in `automation/trigger.marketing.config.ts`; deploy.
 
 ---
 
-## Before any of this is worth doing: the marketing project cannot start
+## Why the marketing project produced nothing for six weeks
 
 Checked 2026-12-19, directly against the marketing database: **every table in the
 `marketing` schema is empty** — `keywords`, `keyword_snapshots`, `geo_prompts`, `geo_runs`,
 `content_backlog`, all zero — and has been since the 2026-11-10 deploy.
 
-The cause is one missing environment variable. `ANTHROPIC_API_KEY_PUBLIC` is **required**
-in `marketingEnvSchema` (`automation/src/lib/env.ts`), and
+The cause was one missing environment variable, and the blast radius was the schema's
+fault rather than the variable's. `ANTHROPIC_API_KEY_PUBLIC` was **required** in
+`marketingEnvSchema` (`automation/src/lib/env.ts`), and
 `automation/src/trigger/marketing/init.ts` validates the entire environment in
-`onStartAttempt` — so a marketing task with that variable missing fails before it runs a
+`onStartAttempt` — so a marketing task with that variable missing failed before it ran a
 single line, whether or not it ever calls Anthropic. It was never set in Trigger
 production. The lead CRM is unaffected: it loads `crmEnvSchema`, a different contract,
 which is why leads, alerts and Joyce's calls kept working while none of the SEO/GEO side
 did.
 
-**Fix:** paste a public-org Anthropic key (`sk-ant-…`) into Trigger.dev production for
-project `proj_xueejjzxufoytsmtozfo`. Five tasks then come up together:
-`seo.keyword-research`, `seo.rank-tracker`, `geo.probe`, `geo.recommendations` and
-`ops.geo-retention`. The GBP tasks still wait on the Google approval above.
+**Fixed in the repo, 2026-12-21.** The key is now `.optional()` at load, and the two tasks
+that never call a model — `seo.rank-tracker` and `ops.geo-retention` — run with no key at
+all. The tasks that do reason call `llmEnv()` at the point of use and fail by name, one
+task at a time, the way `gbpEnv()` already did. `runtime.ts` builds the
+Anthropic client lazily, so nothing is constructed for a task that never reasons.
 
-Until that key exists, Business Profile API access buys nothing: `gbp.sync` and the reply
-drafter would fail on the same check.
+**Still needs doing by hand:** paste a public-org Anthropic key (`sk-ant-…`) into
+Trigger.dev production for project `proj_xueejjzxufoytsmtozfo` and redeploy. Without it
+`seo.keyword-research`, `geo.probe` and `geo.recommendations` stay down, and so do
+`gbp.sync` and the reply drafter when Google approves.
+
+### SwitchRouter was tested as a replacement, and rejected
+
+Asked on 2026-12-21 whether the Koret SwitchRouter key could stand in for Anthropic here.
+Tested live against `https://api.switchrouter.dev/v1` with neutral prompts only — no
+client data was sent. Findings, so nobody re-litigates this:
+
+- **No model has web access.** `tools` is rejected ("must be a function tool definition"),
+  and Claude and DeepSeek both answer `NO_WEB_ACCESS`. `geo.probe` uses Anthropic's
+  server-side `web_search_20260209`, so it is pinned to Anthropic whatever else moves.
+- `output_config` and `betas` both return **400 "not supported"** — no effort control and
+  no server-side fallback. Dropping `effort` silently *inverts* this repo's §5 routing:
+  Sonnet 5.5 defaults to `high` where the policy sets `medium`, Opus 5.5 to `medium` where
+  the policy sets `high`.
+- The OpenAI response shape has no `stop_reason: "refusal"`, so a model declining a task
+  arrives as `invalid_output`. This costs diagnosis rather than safety: the drafter fails
+  closed on either, and the gates that actually stop a disclosure — the crisis check, the
+  reply validator, the staff approval gate and the poster's re-check before the PUT — are
+  all deterministic and involve no model. But a policy decline would then look like a
+  parsing bug, on the one path that publishes text in the practice's name.
+- `response_format: {type: "json_schema", strict: true}` does work and is genuinely
+  enforced, which is the one thing in its favour.
+- The workload does not justify the swap: `seo.keyword-research` (`0 5 2 * *`) and
+  `geo.recommendations` (`0 8 4 * *`) are **two LLM calls a month**, plus the gated
+  drafter. `seo.rank-tracker` uses no model at all.
+
+Also: SwitchRouter's upstream for many models is OpenRouter, which fans a request out to
+an unbounded set of inference providers under terms Newpoint has never reviewed, and whose
+retention and training posture is not recorded anywhere.
+
+That rules it out for this zone, not only for the PHI zone — because the marketing zone
+does carry one sensitive payload. `gbp.reply-drafter` sends the **raw text of a patient's
+Google review** to the model (`replyUser`, `automation/src/prompts/gbp.ts`). A real review
+of a psychiatric practice routinely contains self-disclosed clinical detail. The text is
+public and the prompt omits the author's name, so sending it is not a disclosure *by the
+practice* — but "fine for marketing" is the wrong frame for that one call, and it is the
+call a gateway would be used for.
 
 ---
 

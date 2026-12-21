@@ -13,6 +13,7 @@ import type { SearchConsole } from "../../../adapters/google/search-console.js";
 import { proposeBacklog, upsertKeywords, type Queryable } from "../../../lib/db-marketing.js";
 import type { Logger } from "../../../lib/logger.js";
 import { publicText, type PublicText } from "../../../lib/phi.js";
+import { llmEnv } from "../../../lib/env.js";
 import { marketingSchedule } from "../../../lib/task.js";
 import { applyClustering, clusteringSchema, deriveBacklog, mergeCandidates } from "../../../domain/seo/keyword-plan.js";
 import { researchWindow } from "../../../domain/seo/rank-snapshots.js";
@@ -93,5 +94,14 @@ export const keywordResearch = marketingSchedule({
   queue: seoQueue,
   maxDuration: 900,
   retry: { maxAttempts: 3, factor: 2, minTimeoutInMs: 60_000, maxTimeoutInMs: 600_000 },
-  run: (payload) => runKeywordResearch(marketingRuntime(), payload.timestamp),
+  run: (payload) => {
+    const runtime = marketingRuntime();
+    /* Demanded here, before the first side effect. `runtime.claude` is a lazy
+       getter, so without this the key error would surface part-way through —
+       after a Search Console call that is then thrown away. The error is a ConfigError and is not
+       retried, so this costs one clean failure per scheduled run instead of a
+       messy one. */
+    llmEnv(runtime.env);
+    return runKeywordResearch(runtime, payload.timestamp);
+  },
 });

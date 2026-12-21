@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPhiZoneVariables, loadMarketingEnv, supabaseProjectRef } from "../../src/lib/env.js";
+import { findPhiZoneVariables, llmEnv, loadMarketingEnv, supabaseProjectRef } from "../../src/lib/env.js";
 import { ConfigError } from "../../src/lib/errors.js";
 
 const serviceAccount = JSON.stringify({
@@ -19,6 +19,11 @@ const valid = {
   GSC_SITE_URL: "sc-domain:newpointnp.com",
   GSC_SERVICE_ACCOUNT_JSON: serviceAccount,
 };
+
+/** `valid` with one variable unset, the way a real deployment misses one. */
+function without(variable: keyof typeof valid): Record<string, string> {
+  return Object.fromEntries(Object.entries(valid).filter(([name]) => name !== variable));
+}
 
 function configError(fn: () => unknown): ConfigError {
   try {
@@ -57,14 +62,66 @@ describe("loadMarketingEnv", () => {
   });
 
   it("reports missing variables", () => {
+    /* ANTHROPIC_API_KEY_PUBLIC is deliberately NOT in this list. It became
+       optional at load on 2026-12-21; `llmEnv()` demands it instead. See the
+       two tests below. */
     expect(configError(() => loadMarketingEnv({})).variables).toEqual([
-      "ANTHROPIC_API_KEY_PUBLIC",
       "GSC_SERVICE_ACCOUNT_JSON",
       "GSC_SITE_URL",
       "MARKETING_DATABASE_CA_CERT",
       "MARKETING_DATABASE_URL",
       "SUPABASE_MARKETING_PROJECT_REF",
     ]);
+  });
+
+  /**
+   * The regression this pair exists for: between 2026-11-10 and 2026-12-21 the
+   * whole marketing zone produced nothing, because `init.ts` validates this
+   * schema before every attempt and one unset key failed the lot — including
+   * `seo.rank-tracker` and `ops.geo-retention`, which never call a model.
+   */
+  it("loads without the Anthropic key, so the tasks that never reason can run", () => {
+    const env = loadMarketingEnv(without("ANTHROPIC_API_KEY_PUBLIC"));
+    expect(env.ANTHROPIC_API_KEY_PUBLIC).toBeUndefined();
+    expect(env.GSC_SITE_URL).toBe("sc-domain:newpointnp.com");
+  });
+
+  /**
+   * A BLANK key must mean unset, not invalid. `.optional()` alone tolerates an
+   * absent variable; an emptied field in the Trigger dashboard sends `""`,
+   * which would fail `startsWith` and throw `invalid_marketing_env` in
+   * `onStartAttempt` — killing the tasks that never reason all over again. One
+   * keystroke, same six-week outage. The 2026-11-23 CRM_VOICE outage was this.
+   */
+  it.each([
+    ["blank", ""],
+    ["whitespace", "   "],
+    ["a pasted tab", "\t"],
+  ])("treats a %s Anthropic key as unset, not as an invalid environment", (_label, value) => {
+    const env = loadMarketingEnv({ ...valid, ANTHROPIC_API_KEY_PUBLIC: value });
+    expect(env.ANTHROPIC_API_KEY_PUBLIC).toBeUndefined();
+    expect(configError(() => llmEnv(env)).code).toBe("llm_env_missing");
+  });
+
+  it("trims a key pasted with surrounding whitespace instead of failing in the HTTP layer", () => {
+    expect(llmEnv(loadMarketingEnv({ ...valid, ANTHROPIC_API_KEY_PUBLIC: " sk-ant-api03-fake\n" }))).toBe(
+      "sk-ant-api03-fake",
+    );
+  });
+
+  it("still rejects a key that is set to something that is not an Anthropic key", () => {
+    const error = configError(() => loadMarketingEnv({ ...valid, ANTHROPIC_API_KEY_PUBLIC: "sk-or-v1-gateway" }));
+    expect(error.code).toBe("invalid_marketing_env");
+    expect(error.variables).toEqual(["ANTHROPIC_API_KEY_PUBLIC"]);
+    /* Never the value: an OpenRouter-shaped key is still a credential. */
+    expect(JSON.stringify(error)).not.toContain("sk-or-v1");
+  });
+
+  it("llmEnv names the variable when a reasoning task asks for a key that is not set", () => {
+    const error = configError(() => llmEnv(loadMarketingEnv(without("ANTHROPIC_API_KEY_PUBLIC"))));
+    expect(error.code).toBe("llm_env_missing");
+    expect(error.variables).toEqual(["ANTHROPIC_API_KEY_PUBLIC"]);
+    expect(llmEnv(loadMarketingEnv(valid))).toBe("sk-ant-api03-fake");
   });
 
   it.each([

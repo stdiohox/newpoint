@@ -14,6 +14,7 @@ import type { PublicClaude } from "../../../adapters/llm/anthropic-public.js";
 import { insertGeoRun, listClusterKeywords, listPromptsToProbe, markProbeFailed, seedGeoPrompts, type Queryable } from "../../../lib/db-marketing.js";
 import type { Logger } from "../../../lib/logger.js";
 import { publicText, type PublicText } from "../../../lib/phi.js";
+import { llmEnv } from "../../../lib/env.js";
 import { marketingSchedule } from "../../../lib/task.js";
 import { citesNewpoint, cleanCompetitors, excerpt, mentionsNewpoint } from "../../../domain/geo/analysis.js";
 import { buildGeoPrompts } from "../../../domain/geo/prompts.js";
@@ -120,5 +121,14 @@ export const geoProbe = marketingSchedule({
   queue: geoQueue,
   maxDuration: 3_600,
   retry: { maxAttempts: 3, factor: 2, minTimeoutInMs: 60_000, maxTimeoutInMs: 600_000 },
-  run: (payload) => runGeoProbe(marketingRuntime(), payload.timestamp),
+  run: (payload) => {
+    const runtime = marketingRuntime();
+    /* Demanded here, before the first side effect. `runtime.claude` is a lazy
+       getter, so without this the key error would surface part-way through —
+       after this task has already seeded marketing.geo_prompts. The error is a ConfigError and is not
+       retried, so this costs one clean failure per scheduled run instead of a
+       messy one. */
+    llmEnv(runtime.env);
+    return runGeoProbe(runtime, payload.timestamp);
+  },
 });

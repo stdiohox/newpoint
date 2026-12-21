@@ -12,7 +12,7 @@ import { createSearchConsole, serviceAccountToken, type SearchConsole } from "..
 import { createSiteSchemaReader, type SiteSchemaReader } from "../../adapters/site/schema-coverage.js";
 import { createPublicClaude, type PublicClaude } from "../../adapters/llm/anthropic-public.js";
 import { createMarketingPool } from "../../lib/db-marketing.js";
-import { loadMarketingEnv, type MarketingEnv } from "../../lib/env.js";
+import { llmEnv, loadMarketingEnv, type MarketingEnv } from "../../lib/env.js";
 import { createLogger, type Logger } from "../../lib/logger.js";
 import { vendorFetch } from "../../lib/vendor-fetch.js";
 
@@ -20,8 +20,14 @@ export interface MarketingRuntime {
   readonly env: MarketingEnv;
   readonly db: pg.Pool;
   readonly searchConsole: SearchConsole;
+  /**
+   * BUILT ON FIRST ACCESS, not when the runtime is. `llmEnv()` demands the
+   * Anthropic key here, so a task that never reasons — `seo.rank-tracker`,
+   * `ops.geo-retention` — runs without one. Reading this property without the
+   * key set throws `llm_env_missing`, which names the variable.
+   */
   readonly claude: PublicClaude;
-  /** D9: Claude only in v1. Another engine is one more entry here. */
+  /** D9: Claude only in v1. Another engine is one more entry here. Also lazy. */
   readonly engines: readonly GeoEngine[];
   readonly site: SiteSchemaReader;
   readonly logger: Logger;
@@ -34,6 +40,11 @@ let runtime: MarketingRuntime | undefined;
 export function marketingRuntime(): MarketingRuntime {
   if (runtime) return runtime;
   const env = loadMarketingEnv();
+  /* Memoised beside the runtime, so the getters below stay one-per-process
+     like every other dependency; `Object.freeze` keeps the getters, not their
+     results. */
+  let claudeOnce: PublicClaude | undefined;
+  let enginesOnce: readonly GeoEngine[] | undefined;
   runtime = Object.freeze({
     env,
     db: createMarketingPool(env.MARKETING_DATABASE_URL, env.MARKETING_DATABASE_CA_CERT),
@@ -42,8 +53,14 @@ export function marketingRuntime(): MarketingRuntime {
       fetch: vendorFetch,
       accessToken: serviceAccountToken(env.GSC_SERVICE_ACCOUNT_JSON),
     }),
-    claude: createPublicClaude({ apiKey: env.ANTHROPIC_API_KEY_PUBLIC, fetch: vendorFetch }),
-    engines: [createClaudeWebSearchEngine({ apiKey: env.ANTHROPIC_API_KEY_PUBLIC, fetch: vendorFetch })],
+    get claude(): PublicClaude {
+      claudeOnce ??= createPublicClaude({ apiKey: llmEnv(env), fetch: vendorFetch });
+      return claudeOnce;
+    },
+    get engines(): readonly GeoEngine[] {
+      enginesOnce ??= [createClaudeWebSearchEngine({ apiKey: llmEnv(env), fetch: vendorFetch })];
+      return enginesOnce;
+    },
     site: createSiteSchemaReader({ siteUrl: env.GEO_SITE_URL, fetch: vendorFetch }),
     logger: createLogger(),
   });

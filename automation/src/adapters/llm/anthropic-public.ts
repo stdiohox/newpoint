@@ -50,6 +50,21 @@ export function createPublicClaude(options: PublicClaudeOptions): PublicClaude {
   const client = new Anthropic({
     apiKey: options.apiKey,
     fetch: options.fetch,
+    /**
+     * PINNED, NOT INHERITED. The SDK defaults `baseURL` from
+     * `process.env.ANTHROPIC_BASE_URL`, and when it is falsy a client "profile"
+     * may supply the host instead. Either way a single environment variable
+     * would send every call — with this `sk-ant-…` key in the header — to an
+     * arbitrary endpoint, and no guard in `env.ts` would trip, because the
+     * zone-variable patterns match credentials by name and this is not one.
+     * Passing it explicitly makes the variable inert and sets the SDK's
+     * `_baseURLIsExplicit`, which also blocks a profile override.
+     *
+     * An OpenAI-shaped gateway is NOT wired in here: see `llmEnv()` in
+     * `src/lib/env.ts` for why that was tested and rejected.
+     */
+    baseURL: "https://api.anthropic.com",
+
     // Retries belong to the injected retry.fetch; two retry layers would multiply attempts.
     maxRetries: 0,
   });

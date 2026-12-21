@@ -27,18 +27,21 @@ const project = process.env["TRIGGER_PROJECT_REF_MARKETING"] ?? "proj_xueejjzxuf
  * page carries the confirmed PostalAddress (lib/content.ts, BUSINESS.address).
  *
  * READ THIS BEFORE EXPECTING ANY OF IT TO RUN. As of 2026-12-19 every table in
- * the marketing schema is EMPTY — keywords, geo_prompts, geo_runs,
+ * the marketing schema was EMPTY — keywords, geo_prompts, geo_runs,
  * keyword_snapshots, content_backlog, all zero since the 2026-11-10 deploy.
- * The cause is not this list. `ANTHROPIC_API_KEY_PUBLIC` is REQUIRED (not
- * optional) in marketingEnvSchema, src/trigger/marketing/init.ts validates the
- * whole env in onStartAttempt, and the key was never set in Trigger
- * production — so every marketing task has failed before its first line for six
- * weeks. The lead CRM is unaffected because it loads crmEnvSchema instead,
- * which is why leads kept arriving while none of this ran.
+ * The cause was not this list. `ANTHROPIC_API_KEY_PUBLIC` was REQUIRED in
+ * marketingEnvSchema, src/trigger/marketing/init.ts validates the whole env in
+ * onStartAttempt, and the key was never set in Trigger production — so every
+ * marketing task failed before its first line for six weeks. The lead CRM was
+ * unaffected because it loads crmEnvSchema instead, which is why leads kept
+ * arriving while none of this ran.
  *
- * So taking these two off the list changes nothing on its own. It means that
- * when the key is pasted into Trigger production, all five marketing tasks come
- * up together instead of three.
+ * Changed on 2026-12-21: the key is optional at load and demanded by `llmEnv()`
+ * at the point of use, so a missing credential now stops only the work that
+ * needs it. `seo.rank-tracker` and `ops.geo-retention` run with no key at all.
+ * Three tasks still need it pasted into Trigger production — keyword-research,
+ * geo.probe and geo.recommendations — plus the GBP drafter when Google
+ * approves. Pasting it remains the one outstanding step; see docs/gbp-access.md.
  */
 const NOT_YET_LIVE = [
   "**/gbp/**", // Business Profile access + Google API approval (docs/gbp-access.md)

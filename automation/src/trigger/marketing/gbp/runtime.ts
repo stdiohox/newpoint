@@ -35,7 +35,12 @@ export function gbpRuntime(): GbpRuntime {
   const crm = loadCrmEnv();
   runtime = Object.freeze({
     db: marketing.db,
-    claude: marketing.claude,
+    /* Forwarded as a getter, not read here: `gbp.reply-poster` shares this
+       runtime and posts an already-approved reply without reasoning, so it
+       must not demand the Anthropic key. Only the drafter touches this. */
+    get claude(): PublicClaude {
+      return marketing.claude;
+    },
     gbp: businessProfileFrom(marketing.env),
     logger: marketing.logger,
     email: createResendSender({ apiKey: crm.RESEND_API_KEY, from: crm.CRM_ALERT_FROM, fetch: vendorFetch }),

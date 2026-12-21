@@ -43,7 +43,21 @@ export interface PhiClaude {
 }
 
 export function createPhiClaude(options: { readonly apiKey: string; readonly fetch: FetchLike }): PhiClaude {
-  const client = new Anthropic({ apiKey: options.apiKey, fetch: options.fetch, maxRetries: 0 });
+  const client = new Anthropic({
+    apiKey: options.apiKey,
+    fetch: options.fetch,
+    /**
+     * PINNED, NOT INHERITED — and here it is the stronger requirement of the
+     * two. The SDK reads `ANTHROPIC_BASE_URL` when this is absent, and a
+     * profile may supply the host when it is falsy. In this zone the payload is
+     * patients' own words (inbound SMS, referral documents), so an inherited
+     * host would send PHI outside the BAA with nothing in the code to show for
+     * it. No zone guard catches this: the patterns in `env-phi.ts` match
+     * credentials by name, and a base URL is not a credential.
+     */
+    baseURL: "https://api.anthropic.com",
+    maxRetries: 0,
+  });
   return {
     async parse({ route, system, untrusted, schema, maxTokens, document }) {
       const { model, effort } = PHI_ROUTES[route];

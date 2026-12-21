@@ -44,8 +44,30 @@ export const marketingEnvSchema = z.object({
   MARKETING_DATABASE_CA_CERT: z.string().startsWith("-----BEGIN CERTIFICATE-----"),
   /** The newpoint-marketing project ref (Supabase → Project settings). The DB URL must point at it. */
   SUPABASE_MARKETING_PROJECT_REF: z.string().regex(/^[a-z]{20}$/, "must be a 20-letter Supabase project ref"),
-  /** Key for the STANDARD (public) Anthropic org. Never the HIPAA org's key (§2). */
-  ANTHROPIC_API_KEY_PUBLIC: z.string().startsWith("sk-ant-"),
+  /**
+   * Key for the STANDARD (public) Anthropic org. Never the HIPAA org's key (§2).
+   *
+   * OPTIONAL AT LOAD, DEMANDED BY THE TASKS THAT REASON, exactly as the GBP
+   * block below is. It used to be required here, and that was the single reason
+   * the whole marketing zone produced nothing between 2026-11-10 and 2026-12-21:
+   * `init.ts` validates this schema in `onStartAttempt`, so one unset variable
+   * killed every task before it ran a line — including `seo.rank-tracker` and
+   * `ops.geo-retention`, which never call a model at all. A missing credential
+   * should stop the work that needs it, not the work that does not.
+   *
+   * `llmEnv()` is how a task asks for it, and the failure it throws names the
+   * variable instead of reporting a generic environment error.
+   *
+   * `blankIsUnset`, not a bare `.optional()`: optional tolerates an UNSET
+   * variable, and a blank one is a value. An emptied field in the Trigger
+   * dashboard, or a pasted tab, would fail `startsWith` and throw
+   * `invalid_marketing_env` in `onStartAttempt` — the same zone-wide outage
+   * this change exists to end, reached by one keystroke. It also trims, so a
+   * key pasted with a trailing newline works instead of failing later in the
+   * HTTP layer. The CRM_VOICE_* keys got this after the 2026-11-23 outage
+   * recorded below; this one needs it for the same reason.
+   */
+  ANTHROPIC_API_KEY_PUBLIC: blankIsUnset(z.string().startsWith("sk-ant-")),
   /**
    * The public site geo.recommendations reads for schema.org coverage (§5.6).
    * Pinned to the practice's own domain: the task fetches whatever this names.
@@ -265,6 +287,43 @@ export interface GbpEnv {
   readonly refreshToken: string;
   readonly accountId: string;
   readonly locationId: string;
+}
+
+/**
+ * The public Anthropic key, for the tasks that actually reason.
+ *
+ * WHY THIS IS ANTHROPIC AND NOT A CHEAPER GATEWAY. Tested against SwitchRouter
+ * (an OpenAI-shaped gateway, upstream OpenRouter) on 2026-12-21, because it is
+ * already funded for other Koret work:
+ *
+ *   - It serves `anthropic/claude-sonnet-5.5` and `anthropic/claude-opus-5.5`,
+ *     and `response_format: json_schema` with `strict: true` is genuinely
+ *     enforced, so the structured-output half would port.
+ *   - `output_config` is rejected (400). Dropping `effort` does not preserve
+ *     behaviour, it inverts it: Sonnet 5.5 defaults to `high` where §5 sets
+ *     `medium`, Opus 5.5 to `medium` where §5 sets `high`.
+ *   - `betas` is rejected (400), so no server-side fallback on a decline.
+ *   - There is no `stop_reason: "refusal"` in the OpenAI shape, so a refusal
+ *     arrives as unparseable text and is reported as `invalid_output`. This is
+ *     a DIAGNOSTIC loss, not a safety one: `gbp.reply-drafter` fails closed on
+ *     either (`if (!answer.ok) continue`, then `reply_failed_validator` and a
+ *     human writes it), and what actually prevents a disclosure there is
+ *     deterministic — `mentionsCrisis`, `replyViolations`, the `crm.is_staff`
+ *     approval gate and the poster's re-check. The cost is that a policy
+ *     decline would look like a parsing bug.
+ *   - No model behind it has web access; only function tools are accepted. So
+ *     `geo.probe`, which uses Anthropic's server-side web search, cannot move
+ *     at all — an Anthropic key is required whatever else is decided.
+ *
+ * And the saving would be pennies: `seo.keyword-research` and
+ * `geo.recommendations` are monthly, `gbp.reply-drafter` is gated. Two LLM
+ * calls a month is not worth losing refusal detection on the review path.
+ * Revisit only if the gateway gains refusals, effort and web search.
+ */
+export function llmEnv(env: MarketingEnv): string {
+  const key = env.ANTHROPIC_API_KEY_PUBLIC;
+  if (!key) throw new ConfigError("llm_env_missing", ["ANTHROPIC_API_KEY_PUBLIC"]);
+  return key;
 }
 
 /** The GBP OAuth client and listing ids, or a ConfigError naming what is missing. */

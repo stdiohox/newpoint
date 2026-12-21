@@ -52,7 +52,11 @@ export const gbpSync = marketingSchedule({
   run: () => {
     const runtime = marketingRuntime();
     return runGbpSync({
-      ...runtime,
+      /* NAMED, NOT SPREAD. `runtime.claude` is a lazy getter, and a spread
+         reads every property — which would demand the Anthropic key in a task
+         that never reasons. See `marketingRuntime()`. */
+      db: runtime.db,
+      logger: runtime.logger,
       gbp: businessProfileFrom(runtime.env),
       draftReply: async (reviewId) => {
         await tasks.trigger<typeof gbpReplyDrafter>(

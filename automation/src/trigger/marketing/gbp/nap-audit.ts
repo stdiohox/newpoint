@@ -116,7 +116,10 @@ export const gbpNapAudit = marketingSchedule({
   run: () => {
     const runtime = marketingRuntime();
     return runGbpNapAudit({
-      ...runtime,
+      /* NAMED, NOT SPREAD: a spread reads `runtime.claude`, a lazy getter that
+         demands the Anthropic key. This audit never reasons. */
+      db: runtime.db,
+      logger: runtime.logger,
       gbp: () => businessProfileFrom(runtime.env),
       enabled: runtime.env.GBP_NAP_AUDIT_ENABLED === "true",
     });

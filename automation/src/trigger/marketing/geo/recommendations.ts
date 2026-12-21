@@ -101,5 +101,11 @@ export const geoRecommendations = marketingSchedule({
   queue: geoQueue,
   maxDuration: 900,
   retry: { maxAttempts: 3, factor: 2, minTimeoutInMs: 60_000, maxTimeoutInMs: 600_000 },
+  /* DELIBERATELY NOT demanding the Anthropic key up front, unlike geo.probe and
+     seo.keyword-research. When no page is weak this task makes no model call at
+     all and still writes its deterministic schema-audit and citation items, so
+     an eager `llmEnv()` here would fail a run that has nothing to reason about.
+     The model call at the top of the loop precedes every write, so there is no
+     partial work to protect against either. */
   run: (payload) => runGeoRecommendations(marketingRuntime(), payload.timestamp),
 });

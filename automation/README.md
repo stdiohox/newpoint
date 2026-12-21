@@ -310,12 +310,12 @@ This is a **standard** project, not the HIPAA one. It must never hold patient da
 
 ### 2. Trigger.dev — project `newpoint-marketing`
 
-**Only some tasks deploy.** `NOT_YET_LIVE` in `trigger.marketing.config.ts` lists the tasks held
-back (rank tracker, GEO recommendations, social, GBP, heartbeat). To take one live, delete its
-line and redeploy. As of 2026-11-09 the live set is `seo.keyword-research`, `geo.probe` and
-`ops.geo-retention`. `geo.recommendations` waits for the site to leave holding mode, because
-it would otherwise audit the holding page's schema. The config is read before `--env-file`
-loads, so deploy with `TRIGGER_PROJECT_REF_MARKETING=proj_… npm run deploy:marketing`.
+**Only some tasks deploy.** `NOT_YET_LIVE` in `trigger.marketing.config.ts` lists the tasks
+held back. To take one live, delete its line and redeploy. As of 2026-12-21 that list is
+`**/gbp/**` alone, waiting on Google's Business Profile API approval (`docs/gbp-access.md`);
+`seo.rank-tracker` and `geo.recommendations` came off it once the site launched, since the
+holding-page reason no longer applied. The config is read before `--env-file` loads, so
+deploy with `TRIGGER_PROJECT_REF_MARKETING=proj_… npm run deploy:marketing`.
 
 1. Create the project `newpoint-marketing`. **Do not** enable the HIPAA add-on here; that
    is for `newpoint-phi` in Phase 5.
@@ -326,7 +326,10 @@ loads, so deploy with `TRIGGER_PROJECT_REF_MARKETING=proj_… npm run deploy:mar
    `TRIGGER_ACCESS_TOKEN`.
 4. In the dashboard, under Environment Variables (Dev **and** Prod), set:
    `MARKETING_DATABASE_URL`, `MARKETING_DATABASE_CA_CERT`, `SUPABASE_MARKETING_PROJECT_REF`,
-   `ANTHROPIC_API_KEY_PUBLIC`, `GSC_SITE_URL`, `GSC_SERVICE_ACCOUNT_JSON`.
+   `GSC_SITE_URL`, `GSC_SERVICE_ACCOUNT_JSON`. Set `ANTHROPIC_API_KEY_PUBLIC` too: it is
+   optional at load, so the zone starts without it, but every task that reasons fails by
+   name until it is there. Leaving it unset is what silenced the zone from 2026-11-10 to
+   2026-12-21 — see `docs/gbp-access.md`.
    Never add a variable matching `*_PHI*`, `*_HIPAA*`, `TWILIO_*`, `VAPI_*`,
    `SUPABASE_SERVICE_ROLE*`, `SUPABASE_SERVICE_KEY*`, `SUPABASE_SECRET*` or an unqualified
    `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN`. The runtime refuses to start if one is
@@ -361,6 +364,9 @@ loads, so deploy with `TRIGGER_PROJECT_REF_MARKETING=proj_… npm run deploy:mar
    `ANTHROPIC_API_KEY_PUBLIC` in the Trigger.dev dashboard. Set a monthly spend limit on
    that workspace: one keyword-research run is a single Sonnet 5.5 call of at most
    16,000 output tokens.
+   Do not substitute an OpenAI-compatible gateway such as SwitchRouter. It was tested on
+   2026-12-21 and rejected — no web access for `geo.probe`, no `output_config`, no
+   `betas`, and no legible refusals. `docs/gbp-access.md` records the evidence.
 3. The request uses the `server-side-fallback-2026-07-01` beta (`fallbacks: "default"`):
    a policy decline is re-run on Anthropic's recommended model for that category.
 
