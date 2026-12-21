@@ -50,7 +50,7 @@ Healthcare context does not mean visually dull. It means restrained and trustwor
     - Licensure geography goes on `hasOccupation.occupationalLocation`. `areaServed` is **not** valid on `Person`.
     - `honorificSuffix` is copied verbatim from `research/people-trust.md`. `hasCredential` and `identifier` (NPI) stay omitted until the certifying body and numbers are supplied.
     - A `{"@id": …}` stub only resolves if the **full node is in the same page's markup**. Engines evaluate structured data per document, so every page that references the clinic must also emit it.
-    - `MedicalClinic` is a `LocalBusiness` subtype, so Google expects `address`. **UPDATED 2026-12-19: the address is now emitted**, on the clinic node and on the organization reference every interior page carries. What changed is the evidence, not the rule: the practice's own Google Business Profile — which Newpoint manages, verified — publishes `6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648` alongside the phone number and domain the site already used. It lives in `BUSINESS.address` and must keep matching the listing in order, suite and ZIP. **The rule itself stands: never synthesise an address to satisfy the type.** If the listing and this constant ever disagree, the listing is the source and the site follows it. Hours are still omitted — the listing has them, we have not been given the week, and a guessed opening time sends a patient to a locked door.
+    - `MedicalClinic` is a `LocalBusiness` subtype, so Google expects `address`. **UPDATED 2026-12-19: the address is now emitted**, on the clinic node and on the organization reference every interior page carries. What changed is the evidence, not the rule: the practice's own Google Business Profile — which Newpoint manages, verified — publishes `6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648` alongside the phone number and domain the site already used. It lives in `BUSINESS.address` and must keep matching the listing in order, suite and ZIP. **The rule itself stands: never synthesise an address to satisfy the type.** If the listing and this constant ever disagree, the listing is the source and the site follows it. **Hours are emitted as of 2026-12-19 too**, from `BUSINESS.hours` — but note the direction reversed for them: the CLIENT gave the week in writing and the LISTING was corrected to match (it had been publishing Tuesday to Thursday as closed). The rule is unchanged: never guess an opening time, because a wrong one sends a patient to a locked door.
   - Semantic HTML, real `alt` text on every image, correct heading order.
 
 ## Content
@@ -236,8 +236,10 @@ Pennsylvania" sends a PA patient to a location that is not known to exist.
 >
 > **The schedule claim did not move with it.** "An expanded schedule including weekends,
 > evenings, and holidays by request" stays bound to **telehealth** everywhere it appears.
-> The client's decision was about where and how care is delivered, not when; hours remain an
-> open item.
+> The client's decision was about where and how care is delivered, not when. **Office hours
+> were confirmed separately on 2026-12-19** (Monday to Friday 9am-5pm, Saturday 10am-2pm by
+> appointment only, Sunday closed) and are published from `BUSINESS.hours`; the telehealth
+> schedule sentence is a different claim and is still unquantified.
 >
 > **What this means for the restriction above:** it is lifted, by client decision, for this
 > sentence. The evidence did not change — the Pennsylvania signal is still one platform,

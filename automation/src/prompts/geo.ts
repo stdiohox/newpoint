@@ -30,7 +30,7 @@ Inside <evidence> tags are questions people ask AI assistants where the assistan
 For each suggestion give:
 - prompt_index: the number of the question that motivated it.
 - question: the FAQ question in a patient's plain words.
-- covers: one or two sentences on what the answer must explain. Describe the topic, never a claim. Do not promise outcomes, name a medication, a drug class or a brand, quote prices, name insurers, or say who is accepted. Do not assume ages served, hours, availability or whether new patients are accepted: those are not confirmed. Never call the clinicians psychiatrists, physicians, doctors or Dr. Say "evaluation", not "assessment".
+- covers: one or two sentences on what the answer must explain. Describe the topic, never a claim. Do not promise outcomes, name a medication, a drug class or a brand, quote prices, name insurers, or say who is accepted. Do not assume ages served, availability or whether new patients are accepted: those are not confirmed. Do not state the opening hours either: those ARE confirmed, and the site publishes them once from its own constant, so restating them here only risks a second, slightly different week. Never call the clinicians psychiatrists, physicians, doctors or Dr. Say "evaluation", not "assessment".
 
 Never write a question about another named practice or clinician. If a question is about urgent help or a crisis, covers must say the answer points to 988 and 911.
 

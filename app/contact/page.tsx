@@ -24,8 +24,9 @@ import { breadcrumbSchema, contactPageSchema, faqSchema, organizationRef } from 
  *
  * CLIENT: the street address IS on this page as of 2026-12-19 — see the "Our
  * office" block in the third column of "Ways to reach us" — because the
- * practice's own Google Business Profile confirmed it. Hours and a
- * practice-wide inbox are still absent: neither is confirmed anywhere.
+ * practice's own Google Business Profile confirmed it. The OFFICE HOURS are
+ * on it too, as of the same day, confirmed by the client in writing. A
+ * practice-wide inbox is still absent: that one is confirmed nowhere.
  */
 export const metadata = pageMetadata({
   title: CONTACT_PAGE.metaTitle,
@@ -223,13 +224,14 @@ export default function ContactPage() {
             string is the section heading, which the client wrote in the brief
             and which claims nothing.
 
-            HOURS: THERE ARE NONE TO PUBLISH. The brief asked for hours in this
-            section. No clock hours exist in any source — OPEN_CLIENT_ITEMS has
-            carried the gap since the first audit — so none are invented. What
-            the practice HAS published about when it is available is the
-            "expanded schedule including weekends, evenings, and holidays by
-            request" inside areaNote, which is why that sentence leads the third
-            column rather than sitting last. */}
+            HOURS: PUBLISHED SINCE 2026-12-19, in the office card at the foot
+            of the third column, from BUSINESS.hours. They are OFFICE hours and
+            are labelled as such. They do not replace the "expanded schedule
+            including weekends, evenings, and holidays by request" inside
+            areaNote: that sentence is about TELEHEALTH, it is still the only
+            thing published about when care can be had outside the office, and
+            it is still unquantified. Both are true; neither may be read as the
+            other, which is why one is labelled and the other is not. */}
         <section aria-labelledby="reach-heading" className="py-20 md:py-28">
           <Container>
             <Reveal>
@@ -297,8 +299,13 @@ export default function ContactPage() {
                     non-phone route — the email column beside this one is that
                     route for now. Restore the link when the form's POST target
                     is connected. */}
-                {/* CLIENT: hours of operation are not published anywhere, so no
-                    "we answer between" line is claimed here. */}
+                {/* STILL NO "we answer between" LINE, and the hours landing on
+                    2026-12-19 did not change that. BUSINESS.hours is when the
+                    OFFICE is open; nobody has told us when these three numbers
+                    are answered, and a reader must not be given a callback
+                    window the practice has not promised. This is also why the
+                    hours block in the office card is labelled "Office hours".
+                    healthcare-reviewer, 2026-12-19. */}
               </Reveal>
 
               {/* EMAIL. */}
@@ -447,18 +454,63 @@ export default function ContactPage() {
                     <span className="sr-only">, to our office, opens in a new tab</span>
                     <ArrowUpRight aria-hidden="true" size={16} strokeWidth={2} />
                   </a>
-                  {/* "Please call before you visit." — healthcare-reviewer,
-                      2026-12-19, and it is the sentence that makes publishing
-                      an address safe while the hours are still unknown.
+                  {/* THE HOURS, confirmed by the client 2026-12-19. A
+                      description list, not a table: three rows of label and
+                      value is what <dl> is for, and a table would promise a
+                      grid a screen-reader user then has to navigate.
 
-                      An address plus a one-tap directions link, on a site with
-                      no online booking, is the exact configuration that
-                      produces a wasted journey to a locked door — and this
-                      practice's visitors include people in distress. The
-                      sentence asserts NOTHING unconfirmed: no hours, no
-                      walk-in policy, no appointment rule. It points at the
-                      phone number that is already two columns to the left.
-                      It comes out the day the hours arrive, not before. */}
+                      The days column is not bolded. In a <dl> the <dt> is
+                      already the term; weighting it as well makes the block
+                      read as a heading list rather than a schedule.
+
+                      SATURDAY CARRIES ITS CAVEAT INLINE, not as a footnote
+                      marker. The client said "by appointment only" of Saturday
+                      and of no other day, so it is attached to Saturday and
+                      nothing here implies a rule for the weekdays either way.
+                      It is also the one thing on this block that can still
+                      cause a wasted journey, so it must not be somewhere a
+                      reader can skip.
+
+                      A COMMA, NOT AN EM DASH, and "to", not a hyphen. Screen
+                      readers treat a dash inconsistently — "dash", "minus", or
+                      silence, which runs the time and the caveat together. A
+                      comma is a reliable pause in every engine.
+                      `whitespace-nowrap` keeps the time from breaking after
+                      "to" while leaving the caveat free to wrap.
+                      min-w is 16ch because "Monday to Friday" is 16 characters;
+                      the 11ch it shipped with did nothing. a11y-architect,
+                      2026-12-19. */}
+                  {/* LABELLED "Office hours", for the same reason the footer
+                      is: the card is headed "Our New Jersey office", but the
+                      week still has to be scoped to the door rather than to
+                      the phone lines or to telehealth, which the site says
+                      runs evenings and weekends by request.
+                      healthcare-reviewer, 2026-12-19. */}
+                  <h5 className="text-small text-np-neutral-700 mt-6 font-medium">Office hours</h5>
+                  <dl className="mt-2 space-y-1.5">
+                    {BUSINESS.hours.display.map((row) => (
+                      <div key={row.days} className="flex flex-wrap gap-x-2">
+                        <dt className="text-small text-np-neutral-600 min-w-[16ch]">{row.days}</dt>
+                        <dd className="text-small text-np-neutral-700">
+                          <span className="whitespace-nowrap">{row.time}</span>
+                          {row.appointmentOnly ? ', by appointment only' : null}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {/* "Please call before you visit." SURVIVES THE ARRIVAL OF
+                      THE HOURS, and the reason changed. It used to be there
+                      because an address with no hours plus a one-tap
+                      directions link sends people to a locked door
+                      (healthcare-reviewer, 2026-12-19). The hours are here
+                      now, but this practice has no online booking, Saturday is
+                      appointment-only, and its visitors include people in
+                      distress — so "open" still does not mean "walk in".
+
+                      It continues to assert NOTHING unconfirmed: no walk-in
+                      policy, and no appointment rule for the weekdays, which
+                      the client has not given. It points at the phone number
+                      two columns to the left. */}
                   <p className="text-small text-np-neutral-600 mt-4 max-w-[40ch]">
                     Please call before you visit.
                   </p>

@@ -8,9 +8,9 @@
  * `address` WAS omitted on those same grounds until 2026-12-19, when the
  * practice's own Google Business Profile confirmed it. It is emitted now — see
  * BUSINESS.address in ./content for what confirmed it and why it is not a
- * synthesised address. `openingHoursSpecification` is still absent: the listing
- * has hours, nobody has given us the week, and inventing them would send a
- * patient to a closed door.
+ * synthesised address. `openingHoursSpecification` is emitted too, as of the
+ * same day: the client supplied the week in writing, and the listing was
+ * corrected to match it in the same session.
  *
  * `@id` values are stable and cross-referenced, so the organization, the two
  * providers, and each service page describe one connected graph rather than
@@ -52,6 +52,27 @@ const ORG_ID = `${BUSINESS.domain}/#organization`;
  * is a multi-tenant address, so "6 Colonial Lake Drive" alone does not identify
  * where a patient should go. The suite is load-bearing, not decoration.
  */
+/**
+ * The week, as schema.org wants it. A function, not a constant, for the same
+ * reason postalAddress() is one: each emitted node gets its own objects rather
+ * than sharing a reference across documents.
+ *
+ * Sunday is emitted as opens 00:00 / closes 00:00, which is Google's documented
+ * way to say "closed all day" — see BUSINESS.hours for the reference.
+ *
+ * The Saturday "by appointment only" caveat is NOT expressible here. schema.org
+ * has no per-day appointment flag on OpeningHoursSpecification, and inventing one
+ * would put an unparseable string where a crawler expects a time. It is carried
+ * in the visible copy instead, which is where a patient reads it anyway.
+ */
+const openingHours = () =>
+  BUSINESS.hours.spec.map((row) => ({
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: row.days.map((d) => `https://schema.org/${d}`),
+    opens: row.opens,
+    closes: row.closes,
+  }));
+
 const postalAddress = () => ({
   '@type': 'PostalAddress',
   streetAddress: `${BUSINESS.address.street}, ${BUSINESS.address.suite}`,
@@ -119,11 +140,12 @@ export function medicalClinicSchema() {
     // states the practice is open to new patients, and it is a machine-readable
     // operational claim that goes stale the day a panel closes. Add it back once
     // confirmed.
-    // CLIENT: `openingHoursSpecification` omitted. The Google listing DOES carry
-    // hours now ("Opens 9 am Fri", 2026-12-19), so this is no longer "nothing
-    // exists" — it is "we have not been given the week". Supply the seven days
-    // and this is a five-line addition; until then nothing is guessed, because a
-    // wrong opening time on a clinic sends a patient to a locked door.
+    // THE HOURS, confirmed by the client 2026-12-19 and matching the listing,
+    // which was corrected the same day (it had been publishing Tuesday to
+    // Thursday as closed). Nothing here is guessed: a wrong opening time on a
+    // clinic sends a patient to a locked door, which is why this field sat
+    // empty for months rather than being filled from a directory.
+    openingHoursSpecification: openingHours(),
   };
 }
 
@@ -155,6 +177,12 @@ export function organizationRef() {
     // together on every indexable page IS the NAP signal — a single homepage
     // address is the weaker version of this.
     address: postalAddress(),
+    // HOURS TRAVEL WITH THE ADDRESS, for the same per-document reason. /contact
+    // is the page a patient and a crawler go to for "when are they open", and it
+    // emits this ref rather than the full clinic node — so without this line the
+    // one page that most needs machine-readable hours would be the one page
+    // without them.
+    openingHoursSpecification: openingHours(),
     areaServed: [
       ...BUSINESS.serviceArea.map((s) => ({ '@type': 'State', name: s })),
       {

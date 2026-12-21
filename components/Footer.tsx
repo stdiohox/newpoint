@@ -75,15 +75,18 @@ import {
  * PostalAddress in lib/schema.ts — the pair this note used to ask for. It sits
  * in the Contact column under the phone number, because a footer address that
  * is not beside the phone number is a second NAP block rather than one.
- * CLIENT: hours of operation are still not published, so no hours block is
- * shown. The listing has them; we have not been given the week.
+ * THE HOURS ARE HERE AS OF 2026-12-19, confirmed by the client, and they sit
+ * directly under the address because the three facts a patient wants from a
+ * footer are where, when and what number. Saturday's "by appointment only"
+ * travels with Saturday, never with the block.
  *
- * NO "Please call before you visit." HERE, though /contact carries it. That
- * sentence exists because an address with no hours plus a one-tap directions
- * link can send someone to a locked door (healthcare-reviewer, 2026-12-19).
- * On /contact the phone number is a column away; here it is the line directly
- * above the address, so the call-first route is already the nearest thing to
- * it. Revisit if the footer address ever moves away from the phone number.
+ * "Please call before you visit." IS HERE NOW, as of the hours landing. This
+ * note used to argue the footer did not need it, on the grounds that the phone
+ * number is the line above the address. That argument was about an address
+ * with no hours. It does not answer a published week in which ONE day is
+ * marked appointment-only: a reader completes that contrast by assuming the
+ * other five are walk-in, and no amount of phone-number proximity corrects an
+ * implied access policy. healthcare-reviewer, 2026-12-19.
  * CLIENT: there are no privacy, terms or accessibility routes to link to. The
  * bottom row carries the disclaimer only. Add the links here once those pages
  * exist.
@@ -331,6 +334,68 @@ export function Footer() {
                       <span className="sr-only">, directions, opens in a new tab</span>
                     </a>
                   </address>
+                </li>
+                {/* THE WEEK. A <dl>, matching /contact — label and value, three
+                    rows, no table.
+
+                    `whitespace-nowrap` ON THE TIME ONLY. flex-wrap moves the
+                    <dt> and <dd> as whole boxes, but it does nothing to the
+                    spaces INSIDE the time, so "9:00 AM to 5:00 PM" could break
+                    after "to" in a 280px column at 200% text. The caveat is
+                    deliberately left OUTSIDE the nowrap span so it can drop to
+                    its own line instead of forcing the row wider.
+                    a11y-architect, 2026-12-19.
+
+                    np-neutral-600 THROUGHOUT, NOT 500. #7c776d is 4.45:1 on
+                    white — under the 4.5:1 floor before the card's photograph
+                    darkens it any further. #5c584f is 7.1:1 and is already what
+                    the rest of this column uses.
+
+                    NOT A LINK AND NOT INSIDE THE <address>. <address> is for
+                    contact details of the nearest article; opening times are
+                    not contact details, and nesting them there would hand a
+                    screen reader a block that announces as an address.
+
+                    LABELLED, because this column is a stack of unrelated
+                    fragments and a <dl> arriving with no name reads as
+                    "Monday to Friday" out of nowhere. /contact does not need
+                    this: it has a visible heading above the card. */}
+                <li>
+                  {/* "Office hours", VISIBLE, not an aria-label. The week sits
+                      under a column headed "Contact", two lines below a phone
+                      number — unlabelled, it reads as when the PHONE is
+                      answered, which nobody has confirmed. It also has to be
+                      scoped to the door, because the site separately tells
+                      patients telehealth runs evenings and weekends by
+                      request; "Sunday Closed" and that sentence are only
+                      compatible if this block is about the office.
+                      healthcare-reviewer, 2026-12-19. */}
+                  <h3 className="text-np-neutral-500 mb-1 text-[0.8125rem] font-medium">
+                    Office hours
+                  </h3>
+                  <dl className="space-y-1">
+                    {BUSINESS.hours.display.map((row) => (
+                      <div key={row.days} className="flex flex-wrap gap-x-2">
+                        <dt className="text-np-neutral-600">{row.days}</dt>
+                        <dd className="text-np-neutral-600">
+                          <span className="whitespace-nowrap">{row.time}</span>
+                          {row.appointmentOnly ? ', by appointment only' : null}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {/* THE SAME SENTENCE /contact CARRIES, and it belongs here
+                      more than there. Qualifying Saturday and leaving the
+                      weekdays bare is a contrast a reader completes for
+                      themselves — "Saturday needs an appointment, so weekdays
+                      must not" — and this footer renders on every route, while
+                      /contact's copy of this sentence renders on one.
+
+                      It asserts nothing: no walk-in policy, no weekday
+                      appointment rule, which the client has NOT given. It
+                      points at the phone number four lines above.
+                      healthcare-reviewer, 2026-12-19. */}
+                  <p className="text-np-neutral-600 mt-2">Please call before you visit.</p>
                 </li>
                 {/* The two provider inboxes, because there is no practice-wide
                     one. Each is labelled with the provider's name: an address

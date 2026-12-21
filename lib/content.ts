@@ -149,6 +149,63 @@ export const BUSINESS = {
   },
 
   /**
+   * HOURS OF OPERATION, CONFIRMED BY THE CLIENT 2026-12-19 (Samuel, in writing).
+   * Monday to Friday 9am-5pm; Saturday 10am-2pm BY APPOINTMENT ONLY; Sunday closed.
+   *
+   * This replaced what the Google listing had been publishing, which was wrong in
+   * both directions: it showed Tuesday, Wednesday and Thursday as CLOSED, and it
+   * showed Monday ending at 4pm and Saturday at 4pm. The listing was corrected the
+   * same day and the site follows it, so the two agree — which is the whole point
+   * of carrying hours at all. If one changes, change both, in that order.
+   *
+   * `appointmentOnly` IS A SEPARATE FIELD, NOT PART OF THE TIME STRING, because it
+   * is a different kind of claim and it applies to SATURDAY ONLY. The client said
+   * "by appointment only" of Saturday and said nothing of the weekdays, so nothing
+   * here may imply the weekdays are appointment-only or that they are not. Google
+   * Business Profile has no per-day appointment flag, so on the listing this lives
+   * in the description instead.
+   *
+   * `spec` IS 24-HOUR AND SEPARATE FROM `display` on purpose. schema.org wants
+   * ISO-ish "09:00"; a patient wants "9:00 AM". Deriving one from the other would
+   * put a parser between the client's instruction and what Google reads.
+   *
+   * SUNDAY IS WRITTEN AS opens 00:00 / closes 00:00, WHICH IS GOOGLE'S DOCUMENTED
+   * FORM for a closed day ("To show a business is closed all day, set both opens
+   * and closes properties to 00:00" — Google's local business structured data
+   * reference). Omitting the day validates too, and that is what this first
+   * shipped as, but the explicit pair is what Google asks for and it says
+   * "closed on Sunday" rather than "Sunday was not mentioned". seo-specialist,
+   * 2026-12-19.
+   */
+  hours: {
+    /* TYPED, NOT INFERRED. Under `as const` an array of object literals becomes
+       a union of three exact shapes, and `row.appointmentOnly` then fails to
+       compile at every call site because two of the three members do not have
+       the key. One shared row type is the fix; the alternative is writing
+       `appointmentOnly: false` on days where the idea does not apply. */
+    display: [
+      { days: 'Monday to Friday', time: '9:00 AM to 5:00 PM' },
+      { days: 'Saturday', time: '10:00 AM to 2:00 PM', appointmentOnly: true },
+      { days: 'Sunday', time: 'Closed' },
+    ] as ReadonlyArray<{
+      readonly days: string;
+      readonly time: string;
+      readonly appointmentOnly?: boolean;
+    }>,
+    spec: [
+      {
+        days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        opens: '09:00',
+        closes: '17:00',
+      },
+      { days: ['Saturday'], opens: '10:00', closes: '14:00' },
+      /* Sunday, closed, written the way Google documents it. */
+      { days: ['Sunday'], opens: '00:00', closes: '00:00' },
+    ],
+    appointmentOnlyNote: 'Saturday visits are by appointment only.',
+  },
+
+  /**
    * In-person care IS confirmed by the client (see CLAUDE.md, "Care modality").
    * The street address is now confirmed too (above). What is still open is WHICH
    * STATES in-person care covers — the Morrisville, PA signal is one platform,
@@ -526,10 +583,9 @@ export const INSURANCE = {
  * SUPERSEDES the care-modality rule this note used to say it restated. No
  * claim on this surface is made that is not already made on a page.
  *
- * CLIENT: the footer now carries the street address (confirmed 2026-12-19 from
- * the practice's own Google Business Profile — BUSINESS.address). Hours are
- * still missing and so no hours block is shown; see OPEN_CLIENT_ITEMS, which
- * now carries them as the highest-value remaining item.
+ * The footer carries the street address AND the week, both confirmed on
+ * 2026-12-19 — the address from the practice's own Google Business Profile
+ * (BUSINESS.address), the hours from the client in writing (BUSINESS.hours).
  */
 export const FOOTER = {
   /* NO DELIVERY SENTENCE HERE ANY MORE. It carried one for two commits — first
@@ -557,9 +613,17 @@ export const FOOTER = {
     practice: 'Practice',
     contact: 'Contact',
   },
+  /* "any time" ADDED 2026-12-19, when the office hours went into this card.
+     The footer strip is the ONLY crisis guidance on /insurance, /services,
+     /services/*, /providers and /providers/[slug], and it now sits a few lines
+     under a week containing the word "Closed". A reader can carry that frame
+     onto the 988 line. "any time" is a fact about 988, not a claim about
+     Newpoint, and it is already the site's own wording in CRISIS.items[0].
+     STILL "call 988" AND NEVER "text 988" — the client's standing instruction
+     is untouched. healthcare-reviewer, 2026-12-19. */
   crisis: {
     before: 'In a crisis, call',
-    between: '. In an emergency, call',
+    between: ', any time. In an emergency, call',
     after: '.',
   },
   /** Not a disclaimer the practice invented; it is the one the old footer had. */
@@ -2949,7 +3013,8 @@ export const CONTACT_PAGE = {
   /**
    * CLIENT: no practice-wide inbox exists, so both named provider addresses are
    * listed rather than inventing an info@ or contact@.
-   * CLIENT: hours of operation are not published anywhere, so none are stated.
+   * Hours of operation were confirmed by the client on 2026-12-19 and /contact
+   * now shows the week in the office card, from BUSINESS.hours.
    * The street address IS confirmed (2026-12-19) and /contact now shows it
    * under the service area, not instead of it: the service area is where care
    * may be given, the address is the one office we can name. Both are true and
@@ -2975,9 +3040,10 @@ export const CONTACT_PAGE = {
    * that lives in the copy.
    *
    * THE SCHEDULE SENTENCE IS KEPT WORD FOR WORD, AND IT STAYS BOUND TO
-   * TELEHEALTH. It is the only published statement about when the practice is
-   * available — hours are still an open item — which is why this field could
-   * not simply be replaced by the constant.
+   * TELEHEALTH, and it is a DIFFERENT claim from the office hours confirmed on
+   * 2026-12-19. BUSINESS.hours says when the OFFICE is open; this sentence says
+   * telehealth runs wider than that, by request, and nobody has quantified how
+   * much wider. Do not let the arrival of office hours collapse the two.
    *
    * It was briefly a trailing clause on the delivery line, which kept every
    * word and still changed the claim: "in person or telehealth services …, on
@@ -3097,7 +3163,7 @@ export const OPEN_CLIENT_ITEMS = [
   'State nursing license numbers for both providers, or confirmation they prefer not to publish them. CANDIDATES for Whitaker: NJ 26NJ00646400 (APN) and PA SP016195 (CRNP), per Grow Therapy and Headway. Note the two states use different regulatory titles for the same role — APN in New Jersey, CRNP in Pennsylvania — so publish each number with the right one. NOTHING FOUND FOR OFOEGBU IN EITHER STATE: the client confirmed on 2026-09-29 that she holds both, but no number for her appears on any directory, so both of hers have to come from the practice',
   'NPI numbers for both providers, or confirmation they prefer not to publish them. CANDIDATE for Whitaker: 1760719512, per U.S. News. Nothing found for Ofoegbu',
   'PRE-LAUNCH — CERTIFYING BODY for the "board-certified" claim. The post-nominals imply one (PMHNP-BC and FNP-BC both expand to Board Certified) but no body is named anywhere in the source material and none is assumed here, which is why `hasCredential` stays out of the JSON-LD. RAISED TO PRE-LAUNCH ON 2026-10-02, when the client changed every "dual-certified" to "dual board-certified": the claim now ships in both providers\' bios, in the FAQ answer, on the homepage, and inside `description` on both Person nodes. The repo escalates an open item when the claim it guards starts shipping — the nine payers and the ADHD prescribing line were both raised on that trigger. Ask the practice to name the body (ANCC is the expected answer for both certifications, and expected is not confirmed)',
-  'HOURS OF OPERATION — NOW THE HIGHEST-VALUE OPEN ITEM, and it changed character on 2026-12-19. It used to be "nobody anywhere has published hours". That is no longer true: the practice\'s own Google Business Profile carries a weekly schedule (it rendered "Closed · Opens 9 am Fri" on 2026-12-19) — we simply have not been given the seven days. So this is now a copy-out, not a discovery. Send the week and it is a five-line `openingHoursSpecification` in lib/schema.ts plus an hours block in the /contact office card and the footer, and the site stops being the only surface that cannot tell a patient when to call. Google also treats hours as a completeness signal on the listing itself. Still separately open: what the "expanded schedule including weekends, evenings, and holidays by request" for telehealth actually covers, which the directories repeat verbatim and never quantify',
+  'CLOSED 2026-12-19 — HOURS OF OPERATION. The client supplied the week in writing (Samuel): Monday to Friday 9am-5pm, Saturday 10am-2pm BY APPOINTMENT ONLY, Sunday closed. They are now in BUSINESS.hours, in openingHoursSpecification on both the clinic node and the organization ref, and visible in the footer and the /contact office card. The Google listing was corrected the same day and in the same session: it had been publishing Tuesday, Wednesday and Thursday as CLOSED, Monday ending at 4pm and Saturday at 4pm, so for an unknown length of time it was telling patients the practice was shut three days a week. Saturday\u2019s appointment-only caveat has no field in Google Business Profile, so it was added to the listing DESCRIPTION instead. STILL OPEN, and it is a different question: what the \u201Cexpanded schedule including weekends, evenings, and holidays by request\u201D for TELEHEALTH actually covers \u2014 the directories repeat that phrase verbatim and none of them quantifies it.',
   'PRE-LAUNCH — AGES SERVED. Confirmed age range (adults only, or across the lifespan as a practice policy). Headway lists CHILDREN AND ADOLESCENTS for Dr. Whitaker, which is the strongest paediatric signal in any Newpoint source and the reason this cannot wait: the site now names ADHD under "Conditions we prescribe for", and a parent reading that has nothing on the page telling them whether their child can be seen. STILL OPEN, AND THE EVIDENCE CONFLICTS: Grow Therapy says Whitaker serves adults 18-64 and elders 65+ with NO children, while Headway says she serves adults, adolescents AND children. Same clinician, two platforms, opposite answers. Paediatric psychiatric prescribing is not a claim to resolve from a directory field. RAISED TO PRE-LAUNCH ON 2026-10-01, when ADHD was added to "Conditions we prescribe for": it is the highest-paediatric-volume condition on that list, so a parent can now read a prescribing claim on a page that says nothing about age, and the one FAQ answer that addressed it was removed for being an extrapolation. See the ADHD prescribing-scope item below',
   'SUBSTANCE USE AND ADDICTION MANAGEMENT — what the new page could not say. The service line itself is CONFIRMED (client, 2026-10-22) and /services/substance-use-and-addiction is built; these are the questions it was written around. (1) MEDICATION FOR ADDICTION: does the practice prescribe for substance use disorders themselves (buprenorphine for opioid use disorder, naltrexone, acamprosate and similar), and if so, under whose DEA registration and by telehealth or in person only? Buprenorphine is Schedule III, so the DEA telemedicine rules apply. The page names no medication and claims only medication management for the co-occurring mental health conditions until this is answered. (2) LEVEL OF CARE: confirm the practice offers no detox or withdrawal management, intensive outpatient program or residential care. The page says it helps people find more support when they need it. (3) 42 CFR PART 2: if the practice is a federally assisted program holding itself out as providing SUD treatment, Part 2 confidentiality applies to its records, and advertising this service may be what triggers it. Get the practice\'s view. (4) BOTH PROVIDERS? The page names both, which their own directory profiles support, but the practice has not said so per provider. (5) AGES SERVED, as for every service.',
   'Named therapy modalities offered (CBT, DBT, EMDR, and similar), if any. UPDATED 2026-10-19: the practice\'s brochure now lists "Psychotherapy & Counseling" as a service in its own right, and the homepage says the practice offers psychotherapy and supportive counseling. The brochure does NOT say who delivers it (the only delivery evidence is Whitaker\'s Headway profile; Ofoegbu is listed for medication management only) or which modalities, so no provider may be bound to it and none is named on /services. RAISED IN PRIORITY: the owners confirmed on 2026-09-29 that medication management is delivered combined with psychotherapy, and /services now names that as a way visits run — so the site asserts psychotherapy happens while still being unable to say what kind, who delivers it, or whether it is a visit of its own. It is also the obvious fourth service page. FOUR CANDIDATES NOW EXIST AND THEY DISAGREE: Grow says Compassion Focused for Whitaker; Headway says Motivational Interviewing, Behavior Modification and Cognitive Behavioral Family Therapy for her. Headway does corroborate the owners on delivery — it lists "individual therapy" and "family therapy" as care types — but ONLY for Whitaker. Ofoegbu\'s care type there is medication management alone, which is directly relevant to the CLIENT question in app/services/page.tsx about binding providers to services',

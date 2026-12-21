@@ -41,7 +41,13 @@ const RULES: readonly (readonly [ContentRule, RegExp])[] = [
     "payer",
     /\b(insurance|insurers?|in[- ]network|out[- ]of[- ]network|copays?|medicaid|medicare|aetna|cigna|united\s?healthcare|optum|oscar|oxford|carelon|highmark|geisinger|blue cross|bcbs|horizon|amerihealth|health plan)\b/i,
   ],
-  // OPEN_CLIENT_ITEMS: age range, hours, availability, new-patient status and price are not confirmed.
+  // OPEN_CLIENT_ITEMS: age range, availability, new-patient status and price
+  // are not confirmed. HOURS ARE CONFIRMED as of 2026-12-19 and published from
+  // BUSINESS.hours — but the token STAYS in this matcher, for the same reason
+  // the street address does: a model writing the week from memory is how a
+  // second, slightly wrong set of hours enters circulation, and a wrong
+  // opening time on a clinic sends a patient to a locked door. The site states
+  // the hours once, from one constant. Generated copy points at them.
   [
     "open_client_item",
     /\b(child(ren)?|kids?|teens?|teenagers?|adolescents?|pediatric|minors?|ages? \d+|hours|weekends?|evenings?|same[- ]day|walk[- ]ins?|cost|costs|price|pricing|fees?|how much does|accepting new patients|taking new patients)\b/i,
@@ -183,7 +189,7 @@ const POST_RULES: readonly (readonly [PostRule, (text: string) => boolean, strin
     // A model writing an address from memory is how a second, slightly wrong
     // NAP enters the world. So addresses stay blocked in generated copy, and
     // the reason given is now the true one.
-    "State no hours, times, availability, ages, prices or payers: none of these is confirmed. Do not write out a street address either — the site publishes the one confirmed address from its own constant, and generated copy restating it is how a second, slightly different version gets into circulation.",
+    "State no times, availability, ages, prices or payers: none of these is confirmed. Do not write out the opening hours or a street address either. Both ARE confirmed and the site publishes each of them once, from its own constant — generated copy restating either is how a second, slightly different version gets into circulation.",
   ],
   [
     "off_site_link",
