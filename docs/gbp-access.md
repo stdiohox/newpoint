@@ -123,10 +123,32 @@ v4.9 Library page loading at all as the real signal that the case was approved.
   healthcare provider.
 
   **OK was deliberately not clicked, and the attributes were deliberately not edited.**
-  Both are the practice's call, not Koret's. Ask Dr. Whitaker two yes/no questions about
-  6 Colonial Lake Drive, Suite D: is there a step-free route from the parking lot into the
-  suite, and are there marked accessible parking spaces? If yes to both, dismiss the
-  banner and nothing changes. If no to either, turn that attribute off in
+  Both are the practice's call, not Koret's.
+
+  **IT IS ONE QUESTION, NOT TWO.** Researched 2026-12-23 before troubling anyone with it:
+
+  - **Parking — do not ask.** A ~13,000 sq ft multi-tenant medical building in New Jersey
+    has marked accessible spaces: the Barrier Free Subcode of the NJ Uniform Construction
+    Code requires them, and any re-striping or tenant fit-out since 1993 triggers it.
+    Near-certainly true and low consequence. Treat this attribute as correct.
+  - **Entrance — ask, and ask it about the suite rather than the building.** The reason is
+    specific to this address. 6 Colonial Lake Drive was **built in 1978**, so it predates
+    the ADA and gets no compliance from its construction date; it has **at least two
+    floors** (Suite G is marketed as a 2nd-floor unit); and **no public source — broker
+    listings or the parcel record — mentions an elevator**. Newpoint is Suite D. If Suite D
+    is upstairs with no lift, "wheelchair accessible entrance" is wrong FOR THIS PRACTICE
+    even though the building's own front door may be perfectly level, and that is the worst
+    version of this error because it reads as true.
+
+  So the question for Dr. Whitaker is: **is there step-free access from the car park all
+  the way into Suite D?** Anyone who works there answers it in five seconds.
+
+  **"Switch them off to be safe" IS NOT THE SAFE DEFAULT, and do not treat it as one.** If
+  the suite is genuinely step-free, hiding that stops a wheelchair user from knowing they
+  would be fine. A false negative is also a harm, just a quieter one. Get the answer;
+  do not guess in either direction.
+
+  Yes → dismiss the banner, change nothing. No → turn the entrance attribute off in
   Business information → More → Accessibility before anyone relies on it.
   Screenshot of the banner as it stood: `~/Downloads/newpoint-gbp-accessibility-2026-12-23.png`.
 
