@@ -126,6 +126,22 @@ export default function PennsylvaniaPage() {
                     <Link
                       href={`/providers/${provider.slug}`}
                       className="decoration-np-neutral-400 hover:text-np-blue-600 focus-visible:text-np-blue-600 underline decoration-1 underline-offset-4 hover:decoration-current"
+                      /* THE CREDENTIALS GO IN THE ACCESSIBLE NAME, not just
+                         beside it on screen. The two <p> elements below carry
+                         them visually, which satisfies the client's condition
+                         for a sighted reader — but an accessible name is a
+                         serialised string with no "beside", and in a rotor or
+                         a links list this would otherwise announce as a bare
+                         "Dr. Funmilayo Whitaker": the one unqualified doctoral
+                         title on the site, which is the exact readout NJ/PA
+                         title protection and CLAUDE.md's rule exist to stop.
+                         ProviderCard and Providers do the same thing, and
+                         ClosingPortrait does it by putting the credentials
+                         inside the anchor instead. SC 2.5.3 holds because the
+                         visible label opens the accessible name, in order.
+                         assertTitlesQualified() cannot catch this: it reads
+                         strings, not markup. */
+                      aria-label={`${provider.displayName}, ${provider.credentials}`}
                     >
                       {/* displayName, NOT name: it carries the "Dr." prefix
                           the client asked for on 2026-09-30 and reaffirmed,
