@@ -94,9 +94,41 @@ v4.9 Library page loading at all as the real signal that the case was approved.
   Google's AI Overview is **not** in this account — so it is either someone else's record
   of the practice or a duplicate nobody here controls. Still unresolved.
 - Store code `00334767812533621498`.
-- The one rating (Katie, Sep 5 2025, no text) has **never been replied to**.
-- There is **1 pending "Google update"** on the profile — a change Google wants to make
-  that nobody has accepted or rejected. Worth looking at.
+- The one rating (Katie, Sep 5 2025, no text) — **REPLIED 2026-12-21**, and this line used
+  to say it never had been. Read from the listing on 2026-12-23: Katie is a Local Guide
+  with 15 reviews and 10 photos, the rating is **five stars**, and the owner reply reads
+  "Thank you for the five stars. We appreciate you taking the time to leave a rating."
+  That reply is within the card's own rules — it names nobody, repeats nothing, says
+  nothing clinical, and does not imply the reviewer was ever a patient. **Do not reply
+  again**; the profile allows one owner reply per review and a second attempt edits the
+  first.
+- **THE "GOOGLE UPDATE" IS AN ACCESSIBILITY CLAIM, AND IT NEEDS THE PRACTICE TO ANSWER IT.**
+  Opened 2026-12-23. Google did not propose this and then wait — it has **already applied
+  it** to the live listing, and the banner ("Your attributes were updated by Google") only
+  offers an OK that dismisses the notice. Under Accessibility:
+
+  | | |
+  |---|---|
+  | PREVIOUS | wheelchair accessible seating, wheelchair accessible restroom |
+  | **CURRENT** | those two, **plus wheelchair accessible entrance, plus wheelchair accessible parking lot** |
+
+  The two new ones are inferences Google made about a suite in a multi-tenant office
+  building. Nobody at the practice confirmed either, and this repo holds no evidence for
+  them. That puts them in the same class as the street address and the opening hours:
+  a verifiable fact about the premises, published in the practice's name, which this file
+  and CLAUDE.md both say is never to be asserted on an inference. The failure here is
+  concrete rather than theoretical — a wheelchair user can choose this practice **because**
+  Google promises an accessible entrance and accessible parking, travel to Lawrence
+  Township, and find neither. It is also a public accessibility representation by a
+  healthcare provider.
+
+  **OK was deliberately not clicked, and the attributes were deliberately not edited.**
+  Both are the practice's call, not Koret's. Ask Dr. Whitaker two yes/no questions about
+  6 Colonial Lake Drive, Suite D: is there a step-free route from the parking lot into the
+  suite, and are there marked accessible parking spaces? If yes to both, dismiss the
+  banner and nothing changes. If no to either, turn that attribute off in
+  Business information → More → Accessibility before anyone relies on it.
+  Screenshot of the banner as it stood: `~/Downloads/newpoint-gbp-accessibility-2026-12-23.png`.
 
 ## 3. One-time sign-in (Koret does this, after 1 and 2)
 
