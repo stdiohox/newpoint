@@ -152,6 +152,60 @@ v4.9 Library page loading at all as the real signal that the case was approved.
   Business information → More → Accessibility before anyone relies on it.
   Screenshot of the banner as it stood: `~/Downloads/newpoint-gbp-accessibility-2026-12-23.png`.
 
+## Why Pennsylvania surfaces this practice, and why it is hurting New Jersey
+
+Read from the **NPPES registry itself** on 2026-12-23 (`https://npiregistry.cms.hhs.gov/api/?number=1922750736&version=2.1`),
+not from a directory that copies it.
+
+| NPI 1922750736 — NEWPOINT HEALTHCARE SERVICES, LLC | |
+|---|---|
+| Status | Active |
+| Enumerated | 2022-01-23 |
+| **Last updated** | **2022-01-23 — never touched since** |
+| Authorized official | FUNMILAYO WHITAKER, PMHNP |
+| **Practice location** | **225 Lincoln Hwy Ste 176, Fairless Hills, PA 19030-1103 · (215) 526-4153** |
+| Mailing | PO Box 761, Langhorne, PA 19047 |
+| Taxonomy | Nurse Practitioner, Psych/Mental Health (primary) — **no state, no licence number recorded** |
+
+**THE FEDERAL RECORD PLACES THIS PRACTICE IN PENNSYLVANIA AND DOES NOT MENTION NEW JERSEY
+AT ALL.** That is the answer to "why does Newpoint come up in Pennsylvania searches". It is
+not the website and not the Google listing — it is NPPES. Healthcare directories ingest
+NPPES wholesale, which is why MapQuest, Yellow Pages, npifinder, datalabs and stedi all
+publish Fairless Hills against the practice's own number: they are not independent
+sources, they are one source repeated.
+
+**It is also working against everything done on 19–21 December.** Local ranking leans hard
+on NAP consistency, and the practice currently presents two of everything:
+
+| | Address | Phone |
+|---|---|---|
+| Site, GBP, JSON-LD | 6 Colonial Lake Dr, Suite D, Lawrence Township, **NJ** 08648 | (609) 527-9438 |
+| NPPES → every directory | 225 Lincoln Hwy Ste 176, Fairless Hills, **PA** 19030 | (215) 526-4153 |
+
+Publishing the confirmed street address, the hours and the listing CID was all aimed at
+removing Google's doubt about where this business is. A stale federal record is putting
+that doubt back from the outside, at a scale the site cannot outvote.
+
+**What this is NOT: evidence of a Pennsylvania clinic.** 225 Lincoln Hwy is a ~101-acre
+multi-tenant campus letting units from 110 sq ft; the mailing address is a PO Box in
+Langhorne; the record has not been edited since the LLC was enumerated in January 2022;
+and there is no Google listing at the address. It reads as a formation-era administrative
+address, not a place that sees patients. Do not treat it as a second location.
+
+**THE ASK, AND IT IS THE HIGHEST-VALUE ONE OUTSTANDING.** Dr. Whitaker is the authorized
+official, so only she can change it. NPPES is free, and the edit takes about fifteen
+minutes through the I&A / NPPES portal:
+
+1. Does Fairless Hills still see patients? If no — set the practice location to the
+   Lawrence Township address and phone. That single edit propagates to the directories
+   that currently disagree with the site, and it is the cheapest local-SEO win available.
+   If yes — keep it, and it becomes a real second location with its own listing, which is
+   a different and larger piece of work.
+2. Either way, add the licence number and state to the taxonomy; both are blank.
+
+Until that record is corrected, every Pennsylvania signal this repo builds is competing
+with a federal record that points somewhere else.
+
 ## 3. One-time sign-in (Koret does this, after 1 and 2)
 
 Koret creates an OAuth client in **`newpoint-marketing-518212`**, signs in once as
