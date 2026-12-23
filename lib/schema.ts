@@ -343,6 +343,82 @@ export function serviceSchemaFor(s: ServicePage) {
 }
 
 /**
+ * A state the practice is licensed in, as a Service node. ADDED 2026-12-21 for
+ * /pennsylvania.
+ *
+ * WHY A SEPARATE NODE AT ALL. `MedicalClinic.areaServed` already lists both
+ * states, but that node also carries `address`, and structured data is read per
+ * document: on every page that emits the clinic, the strongest geographic
+ * signal is a Lawrence Township street address. A reader is told "serves
+ * Pennsylvania" by a property hanging off a New Jersey business. This node says
+ * the thing directly — a service, delivered in Pennsylvania, provided by the
+ * practice — on the one URL whose subject is that.
+ *
+ * `Service`, NOT MedicalProcedure or MedicalTherapy. That is the whole reason
+ * this function can do what `serviceSchemaFor` deliberately cannot: `provider`
+ * and `areaServed` are properties of Service, and the note in that function
+ * records that they were removed from it as INVALID on a MedicalEntity
+ * subtype. They are valid here because this node really is a Service. Do not
+ * "harmonise" the two by copying either property back there.
+ *
+ * NO `address` AND NO `openingHoursSpecification`. Both would be wrong: there
+ * is no confirmed Pennsylvania premises and no Pennsylvania hours, and an
+ * address on a node whose areaServed is a state would assert an office in it.
+ * The practice's real address travels on the `organizationRef()` that the page
+ * emits beside this, which is where it belongs.
+ */
+export function stateServiceSchema(state: string, path: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    '@id': `${BUSINESS.domain}${path}#service`,
+    url: `${BUSINESS.domain}${path}`,
+    name: `Psychiatric care in ${state}`,
+    serviceType: 'Psychiatric and behavioral health care',
+    /* Points at the clinic's own @id rather than restating the practice. The
+       page emits organizationRef() alongside, so this resolves in-document —
+       the same pattern contactPageSchema() uses for `mainEntity`. */
+    provider: { '@id': ORG_ID },
+    areaServed: { '@type': 'State', name: state },
+    /* The four services the state claim covers.
+       NODES, NOT `@id` REFERENCES, and the first draft had it wrong twice.
+       It emitted `itemOffered: { '@id': serviceId(s.slug) }`, which failed on
+       both counts: (1) those nodes live on the four /services/* documents and
+       are NOT emitted here, and structured data is read per document — the
+       note on `serviceRef` in this file says exactly that — so all four
+       references resolved to nothing; (2) their targets are MedicalProcedure
+       and MedicalTherapy, and `Offer.itemOffered` expects Product, Service,
+       CreativeWork, Event, Trip, AggregateOffer or MenuItem, so the type was
+       wrong even where a reference would have resolved.
+       Inline `Service` nodes are valid under `itemOffered` and resolve in
+       place. `url` points at the page that describes each one, which is the
+       link between this node and the fuller description; `@id` is deliberately
+       absent so this does not contend with the MedicalProcedure node that owns
+       that identifier on its own page. */
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: `Services available in ${state}`,
+      itemListElement: SERVICE_PAGES.map((s) => ({
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: s.title,
+          url: `${BUSINESS.domain}/services/${s.slug}`,
+        },
+      })),
+    },
+    /* Telehealth is how care reaches this state, and `availableChannel` is the
+       valid way to say so. NOT a `Place`: that is the property an office would
+       go in, and there is none to name. */
+    availableChannel: {
+      '@type': 'ServiceChannel',
+      serviceUrl: `${BUSINESS.domain}/contact`,
+      availableLanguage: 'en',
+    },
+  };
+}
+
+/**
  * The contact page as a ContactPage node, joined to the same graph.
  *
  * `mainEntity` points at the clinic's `@id` rather than restating the practice,

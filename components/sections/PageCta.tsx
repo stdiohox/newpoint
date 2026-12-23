@@ -32,6 +32,38 @@ const assurances = [
 ];
 
 /**
+ * The band's two delivery strings, narrowed to telehealth. ADDED 2026-12-21
+ * for /pennsylvania, and it exists for one specific reason.
+ *
+ * THIS BAND STATES DELIVERY TWICE — once in the pill above the heading
+ * (DELIVERY_SHORT, "In person or by telehealth") and once in the assurance row
+ * below the buttons (DELIVERY_LINE, the client's verbatim sentence). Both are
+ * the client's own claim, confirmed on 2026-10-02 to attach both modes to both
+ * states, and on the eight other pages that is simply what the practice says.
+ *
+ * ON /pennsylvania BOTH LAND A FEW HUNDRED PIXELS BELOW COPY telling a
+ * Pennsylvania reader they are seen by secure video and that the office is in
+ * New Jersey. The same reader is given two answers to "can I be seen in person
+ * near me" on one screen, and the one they would act on is the one the site
+ * cannot stand behind: NO Pennsylvania premises is confirmed — three addresses
+ * have surfaced and none is verified as a place that sees patients, see
+ * OPEN_CLIENT_ITEMS.
+ *
+ * THIS DOES NOT CHANGE DELIVERY_SHORT OR DELIVERY_LINE, and must not. The
+ * client's wording is untouched everywhere it already appears, the footer on
+ * this page included; the band only declines to repeat it on the one page
+ * where it contradicts the page. If the practice confirms a Pennsylvania
+ * address that sees patients, delete this and pass nothing.
+ */
+export const PENNSYLVANIA_DELIVERY = {
+  badge: 'By telehealth',
+  assurances: [
+    { icon: Clock, label: 'Free 15-minute consultation' },
+    { icon: MapPin, label: 'Telehealth across Pennsylvania' },
+  ],
+};
+
+/**
  * Closing block for interior pages.
  *
  * THE CRISIS PANEL IS NO LONGER HERE, and the reason it was safe to remove is
@@ -110,9 +142,24 @@ const assurances = [
 export function PageCta({
   heading = 'Ready when you are',
   body = 'Call or email us to request an appointment. Calling is the fastest way to reach us.',
+  badge = DELIVERY_SHORT,
+  assurances: assuranceRow = assurances,
 }: {
   heading?: string;
   body?: string;
+  /**
+   * The pill above the heading. Defaults to DELIVERY_SHORT; /pennsylvania
+   * passes PENNSYLVANIA_DELIVERY.badge. Keep it to three or four words — it
+   * is a Badge, and it wraps badly past that at 390px.
+   */
+  badge?: string;
+  /**
+   * The two-item row below the buttons. Defaults to the sitewide pair;
+   * /pennsylvania passes PENNSYLVANIA_DELIVERY.assurances. The block comment on
+   * that constant records why both exist. Keep it to two items — the row is a
+   * centred flex line sized for two labels at 390px.
+   */
+  assurances?: typeof assurances;
 }) {
   return (
     <section className="py-20 md:py-28">
@@ -324,7 +371,7 @@ export function PageCta({
               an edge rather than dissolving the chip into the panel. */}
             <Reveal delay={0.06}>
               <Badge className="bg-np-surface text-np-blue-700 mt-6 rounded-2xl border-transparent py-1">
-                {DELIVERY_SHORT}
+                {badge}
               </Badge>
             </Reveal>
 
@@ -419,7 +466,7 @@ export function PageCta({
                 role="list"
                 className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3"
               >
-                {assurances.map(({ icon: Icon, label }) => (
+                {assuranceRow.map(({ icon: Icon, label }) => (
                   /* Inline, not flex: as a flex row a wrapped label left the icon
                      stranded at the box's left edge on phones. */
                   <li key={label} className="text-small text-white">

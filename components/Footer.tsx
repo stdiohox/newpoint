@@ -9,6 +9,7 @@ import {
   DELIVERY_LINE,
   FOOTER,
   NAV,
+  PENNSYLVANIA_LINK,
   PROVIDERS,
   SERVICE_PAGES,
 } from '@/lib/content';
@@ -103,7 +104,15 @@ import {
  * asked for, and it is the last entry in the column because it is the one that
  * is not a section of the practice.
  */
-const PRACTICE_LINKS = [...NAV.filter((item) => item.href !== '/services'), CONTACT_AND_FAQ];
+const PRACTICE_LINKS = [
+  ...NAV.filter((item) => item.href !== '/services'),
+  /* Before CONTACT_AND_FAQ, which the note above keeps last. Appended for the
+     same reason: the navbar carries five entries by client decision and this
+     is not a sixth, but /pennsylvania needs one site-wide internal link or it
+     is reachable from the sitemap alone. See PENNSYLVANIA_LINK in lib/nav.ts. */
+  PENNSYLVANIA_LINK,
+  CONTACT_AND_FAQ,
+];
 
 /** Shared link treatment. Hover and focus go to brand blue with a hairline
     underline, rather than underlining at rest so a stacked column does not

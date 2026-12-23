@@ -20,7 +20,7 @@ import { BRAND } from './nav';
  * Re-exported so the server components that already read these from here keep
  * working. `lib/nav.ts` is the definition; this is an alias, not a copy.
  */
-export { NAV, CTA, CONTACT_AND_FAQ } from './nav';
+export { NAV, CTA, CONTACT_AND_FAQ, PENNSYLVANIA_LINK } from './nav';
 
 /**
  * HOW AND WHERE CARE IS DELIVERED, IN THE CLIENT'S OWN WORDS. Confirmed
@@ -3035,6 +3035,189 @@ export const INSURANCE_PAGE = {
 } as const;
 
 /**
+ * The Pennsylvania page. ADDED 2026-12-21.
+ *
+ * WHY IT EXISTS. The practice is licensed in two states and says so on nine
+ * pages, but until now Pennsylvania appeared only as a WORD on pages whose
+ * subject is something else — a service, a provider, a payer list. There was no
+ * page whose subject is psychiatric care in Pennsylvania, so there was nothing
+ * for that search to match and nothing for an AI assistant to cite when asked
+ * who treats Pennsylvania. `seo.keyword-research` has been seeding PA terms at
+ * state level since launch (automation/src/domain/seo/seed-matrix.ts) and every
+ * one of them pointed at a page that did not exist.
+ *
+ * EVERY CLAIM BELOW IS ALREADY CONFIRMED AND ALREADY PUBLISHED ELSEWHERE ON
+ * THIS SITE. Nothing here is new about the practice, which is the only safe way
+ * to write a state page for a regulated client. Specifically:
+ *   - PA licensure for both providers: PROVIDERS[].licensed, and Dr. Ofoegbu
+ *     states hers in her own words in her bio.
+ *   - Delivery across both states: DELIVERY_LINE, BUSINESS.serviceArea.
+ *   - The four services: SERVICE_PAGES, each already described as delivered in
+ *     New Jersey and Pennsylvania.
+ *   - The payers named: the "Accepted in both states" group ONLY, and only its
+ *     `confirmed: true` entries.
+ *
+ * TWO THINGS THIS PAGE MUST NEVER SAY, and both are easy to add by accident:
+ *
+ * 1. THAT THERE IS A PENNSYLVANIA OFFICE. Three PA addresses have surfaced
+ *    (Morrisville, 225 Lincoln Hwy Ste 176 Fairless Hills, and the directory
+ *    listings) and NOT ONE is confirmed as a place that sees patients — see
+ *    OPEN_CLIENT_ITEMS. This page therefore leads with telehealth, which is
+ *    unambiguous, and claims no PA location, no PA phone and no PA hours. It
+ *    also carries no photograph, because any interior shot beside an H1 reading
+ *    "in Pennsylvania" reads as a picture of a Pennsylvania office.
+ *
+ * 2. THAT THE PENNSYLVANIA-SPECIFIC CARRIERS ARE ACCEPTED. Capital Blue Cross,
+ *    Highmark, Independence Blue Cross and Geisinger are all `confirmed: false`
+ *    in PAYER_GROUPS, deliberately, with the note that a PA patient who booked
+ *    on the strength of seeing Highmark would have been told something the
+ *    practice has not confirmed. That reasoning is STRONGER on a page written
+ *    for Pennsylvania readers, not weaker. Only the both-states carriers appear
+ *    here, and the page sends readers to /insurance to ask rather than implying
+ *    the list is complete.
+ */
+export const PENNSYLVANIA_PAGE = {
+  title: 'Psychiatric care in Pennsylvania',
+  /* The H1 and the meta title carry the search term plainly. "Nurse
+     practitioner", never "psychiatrist": neither provider is one, and the
+     titles rule in CLAUDE.md is a licensure matter, not a style choice — which
+     is also why "psychiatrist" is not seeded in the keyword matrix. "Psychiatric
+     care" is the honest term for what they do and is the higher-volume query. */
+  /* NO "| Newpoint" SUFFIX HERE. The root layout's title template is
+     `%s | Newpoint` (app/layout.tsx), so a suffix written into a metaTitle is
+     emitted twice — the first draft of this page shipped
+     "Psychiatric Care in Pennsylvania | Newpoint | Newpoint". No other
+     metaTitle in this file carries the brand, and none should. "Telehealth"
+     earns its place in front: it is the modality this page is actually about
+     and it is in the queries a Pennsylvania reader types. 43 characters, 54
+     with the suffix, inside Google's ~60 character display limit. */
+  metaTitle: 'Telehealth Psychiatric Care in Pennsylvania',
+  /* NO AGE RANGE. An earlier draft said "for adults"; the age range the
+     practice treats is an OPEN CLIENT ITEM (see OPEN_CLIENT_ITEMS), so the
+     word would have been the one unconfirmed fact on a page whose whole
+     premise is that it asserts nothing new. */
+  metaDescription:
+    'Telehealth psychiatric evaluation and medication management for Pennsylvania residents, from two doctorate-prepared nurse practitioners licensed there.',
+  /* THE FIRST FORTY WORDS NAME THE PRACTICE AND ITS BASE, which is what an AI
+     assistant quotes and what a search engine resolves an entity from. An
+     earlier draft opened with "a Newpoint provider" and never said who
+     Newpoint is or where it sits — a passage that reads fine on a site and
+     carries nothing when lifted off it. Naming Lawrence Township up front also
+     keeps the page honest: the reader learns the office is in New Jersey
+     before they read that they can be seen anywhere in Pennsylvania. */
+  intro:
+    'Newpoint Healthcare Services is an outpatient psychiatric and behavioral health practice based in Lawrence Township, New Jersey. Both of our nurse practitioners are licensed in Pennsylvania, so if you live in Pennsylvania you can be seen by telehealth, anywhere in the state, without travelling.',
+  sections: [
+    {
+      heading: 'Licensed to treat you in Pennsylvania',
+      /* "NOT BY A LOCUM OR A ROTA" WAS REMOVED, 2026-12-21. It was written as
+         a flourish on the sentence before it, but it is a claim about how the
+         practice staffs itself, nothing on this site sources it, and it would
+         be falsified the day a third clinician or any cover arrangement
+         appears. What remains follows directly from PROVIDERS: there are two
+         of them and both hold both licences. */
+      /* "AS PSYCHIATRIC MENTAL HEALTH AND FAMILY NURSE PRACTITIONERS" IS NOT
+         OPTIONAL HERE. The first draft read "...hold a Doctor of Nursing
+         Practice and are dual board-certified", with no practitioner noun
+         anywhere in the sentence. The build check's qualifier set is
+         /nurse practitioner|PMHNP-BC|FNP-BC/i and it deliberately EXCLUDES
+         "Doctor of Nursing Practice" — a degree name beside a bare "Dr." reads
+         more physician-like, not less. Two strings shipped this way on
+         2026-10-01 and were caught; this was the third. It escaped the
+         assertion only because PENNSYLVANIA_PAGE was not in the RENDERED list
+         at the foot of this file, which it now is. */
+      body: 'Dr. Funmilayo Whitaker and Dr. Anastasia O. Ofoegbu both hold a Doctor of Nursing Practice and are dual board-certified as psychiatric mental health and family nurse practitioners. Both are licensed in New Jersey and in Pennsylvania, so a Pennsylvania resident is seen by the same two clinicians as a New Jersey one.',
+    },
+    {
+      heading: 'How appointments work from Pennsylvania',
+      /* "BY VIDEO", NOT "BY SECURE VIDEO", 2026-12-21. The site names no
+         video platform and nothing in this repo records a BAA with one, so
+         "secure" was an assertion about a technical control on a page whose
+         whole premise is that it asserts nothing new. It carries no
+         information "by video" does not. Restore it only once the practice
+         names the platform and confirms the BAA. */
+      body: 'Appointments are by video. You need a private space, a phone or computer with a camera, and an internet connection. Telehealth runs on an expanded schedule, including evenings and weekends by request, which is usually how people fit a first appointment around work.',
+    },
+    {
+      heading: 'Where you can be seen',
+      /* Deliberately a statement about LICENSURE and nothing about premises.
+         "Anywhere in Pennsylvania" follows from a state licence; it does not
+         imply an office, and the sentence does not mention one. */
+      body: 'Anywhere in Pennsylvania. A state licence covers the whole state, so where you live in it makes no difference to whether you can be seen — Philadelphia, Pittsburgh, Erie, Scranton or a town with no psychiatric provider nearby.',
+    },
+    {
+      heading: 'Before you book',
+      body: 'Every new patient starts with a comprehensive psychiatric evaluation. A free 15-minute consultation is available first if you would rather talk before committing to one. Have your insurance details to hand when you reach out so we can check your coverage.',
+    },
+  ],
+  faqs: [
+    {
+      q: 'Do I have to live in Pennsylvania to be seen?',
+      a: 'You need to be physically in Pennsylvania or New Jersey at the time of your appointment, because those are the two states Newpoint’s providers are licensed in. Where you are matters more than where you live.',
+    },
+    {
+      q: 'Is this in person or online?',
+      /* Answers the premises question head-on instead of leaving a reader to
+         infer an office. The in-person offer is stated for the state where
+         there is a confirmed address, and for nowhere else. */
+      a: 'For Pennsylvania patients, by video. The practice’s office is in Lawrence Township, New Jersey, and in-person appointments there can be arranged if you would prefer to travel.',
+    },
+    {
+      q: 'Which insurance do you take in Pennsylvania?',
+      a: 'Newpoint accepts Aetna, Cigna Evernorth, United Healthcare, Optum and Medicare in both New Jersey and Pennsylvania. If your plan is a Pennsylvania one and you do not see it, ask us — we will check your coverage before your first appointment rather than guess.',
+    },
+    {
+      q: 'Can you prescribe for me in Pennsylvania?',
+      /* NO DRUG AND NO DRUG CLASS IS NAMED, and that is deliberate. An earlier
+         draft of this answer said "controlled substances in particular", which
+         would have implied a DEA registration — a regulated fact nobody has
+         confirmed, and the exact thing the ADHD prescribing rule in CLAUDE.md
+         keeps off /services/medication-management. The same rule binds here:
+         what will be prescribed is decided clinically and is not a promise
+         this page can make. Do not add a class back.
+
+         "UNDER THE SAME PENNSYLVANIA LICENCE AS EVERY OTHER PART OF YOUR
+         CARE" WAS REMOVED, 2026-12-21, and the clause was wrong in law rather
+         than merely unsourced. Pennsylvania does NOT grant prescriptive
+         authority with the CRNP licence: the Board grants it separately and
+         requires a written collaborative agreement with a physician, with
+         further limits by controlled-substance schedule. This repo already
+         held the correct statement — see part (7) of the weight-management
+         entry in OPEN_CLIENT_ITEMS below — and an earlier version of this
+         comment asserted the opposite, which is how the clause survived a
+         read. It is worse than ordinary copy: `faqSchemaFlat` emits every
+         answer verbatim as `acceptedAnswer.text`, so it shipped as
+         machine-readable FAQPage on the route. Do not restate the mechanism
+         in any form; that prescribing happens in both states is already
+         published on the two service pages and needs no explanation here. */
+      a: 'Yes. Medication management is one of our four services and is provided to patients in both states. What is right for you is decided at your evaluation, not in advance.',
+    },
+    {
+      /* REPLACED THE WAIT-TIME QUESTION, 2026-12-21. It read "How soon can I
+         be seen? — Reach out and we will tell you", which is a non-answer: it
+         carries nothing for a reader and nothing for an engine or an assistant
+         quoting the page, and the CTA below already says to call. A real wait
+         time cannot go here — none is sourced, and publishing one would be a
+         promise about capacity. This question is answerable from what the page
+         already says and is the thing a first-time telehealth patient has to
+         arrange before the appointment. */
+      q: 'What do I need for a video appointment?',
+      /* "JOINING INSTRUCTIONS", NOT "THE LINK ... NOTHING TO INSTALL", 2026-12-23.
+         Same reason the section above says "by video" and not "by secure
+         video": the site names no video platform and nothing in this repo
+         records one. "A link, nothing to install" is a claim about which
+         platform the practice uses — it rules out every client that needs an
+         app — and these FAQs ship as FAQPage JSON-LD, so it would have been
+         asserted machine-readably too. A patient told to expect a browser
+         link and then sent an app install has been told something the
+         practice never confirmed. Restore the specific wording once the
+         practice names the platform. */
+      a: 'A private space where you can talk, a phone or computer with a camera, and an internet connection. Newpoint sends joining instructions before your appointment.',
+    },
+  ],
+} as const;
+
+/**
  * New patient page. Expands GETTING_STARTED into a destination that can rank
  * for "how to start psychiatric treatment" style queries and carry the HIPAA
  * and crisis guidance where a new patient will actually read it.
@@ -3211,6 +3394,11 @@ export const ROUTES: { path: string; priority: number }[] = [
   ...SERVICE_PAGES.map((s) => ({ path: `/services/${s.slug}`, priority: 0.8 })),
   { path: '/insurance', priority: 0.8 },
   { path: '/new-patients', priority: 0.8 },
+  /* 0.9, level with /services and /contact rather than with the 0.8 interior
+     pages. The practice is licensed in two states and this is the only page
+     that addresses the second one; the homepage covers New Jersey by carrying
+     the address. Added 2026-12-21. */
+  { path: '/pennsylvania', priority: 0.9 },
   /* 0.9, and it now carries the FAQ as well. /faq was a route of its own with
      priority 0.7 until 2026-10-01; its questions, its FAQPage schema and its
      URL all moved here, and next.config.ts 301s the old path to /contact#faq.
@@ -3244,7 +3432,7 @@ export const ROUTES: { path: string; priority: number }[] = [
  */
 export const OPEN_CLIENT_ITEMS = [
   'FREE 15-MINUTE CONSULTATION, added 2026-10-19 on the client\'s instruction ("We also offer 15 minutes consultations free of charge"). It now appears in the FAQ, in step one of "What to expect" and "Getting started", and in the closing band\'s assurance row on nine pages. The site deliberately says nothing about HOW it works, because nobody has said: (1) who takes it, a provider or front-desk staff; (2) by phone, by video, or either; (3) new patients only, or anyone; (4) whether it is clinical (it must not imply an assessment, a diagnosis or a prescription happens in 15 minutes); (5) how to book it, if not the same call or email as an appointment; (6) whether a caller outside New Jersey and Pennsylvania can have one, since both providers are licensed in those two states only; (7) if a provider takes it, whether it starts a clinical relationship (documentation, what happens if a caller is in crisis). ALSO: /services lists "Psychiatric consultation" among treatment options, a different thing with nearly the same name; a reader can take the free one for that clinical one. Confirm what "Psychiatric consultation" is, or rename one of them. The FAQ answer and the band are written so a yes to any of these needs at most one added clause',
-  'PRE-LAUNCH — MEDICAL WEIGHT MANAGEMENT: SIX FACTS, AND THE PAGE SHIPS WITHOUT ANY OF THEM. /services/weight-management was built on 2026-10-06 from a one-line brief and a competitor\'s flyer. Everything it asserts is either the client\'s own instruction (semaglutide, tirzepatide, weekly injections) or PROVIDERS[].credentials verbatim; everything below is what it had to refuse to say, and each one is a real question a patient asks before booking. (1) IS THIS OPEN TO NEW PATIENTS, or to existing psychiatric patients only, or both? The page cannot say, and the FAQ that would answer it is deliberately absent. This is the one that decides whether the page earns anything. (2) BRAND OR COMPOUNDED? The page names generic molecules only, which is true either way, and names no brand anywhere. If the practice dispenses or prescribes compounded semaglutide or tirzepatide that is a materially different claim with live FDA exposure, and the page would need to say so. (3) IN-OFFICE OR SELF-ADMINISTERED INJECTIONS? `modality` names no delivery mode because of this. The flyer implies a weekly visit; an at-home pen is the more common arrangement; neither is confirmed. (4) PRICE AND TERMS. The client declined an introductory offer on 2026-10-06, so nothing about money ships. If the flyer\'s "10% off your first month" is ever wanted, it needs the monthly price, the term, the expiry, and whether it applies to insurance-billed patients. (5) INSURANCE OR CASH-PAY. The FAQ answers this with what is true of US coverage generally and commits the practice to nothing. (6) DOES IT HOLD FOR BOTH PROVIDERS? app/providers/[slug]/page.tsx lists every SERVICE_PAGES entry on both provider pages, so adding this service has already asserted that both of them offer it. Both hold FNP-BC, so it is plausible for both — but it is the same practice-wide-versus-per-provider question the payer list and the ADHD line both carry, and nobody has answered it for this service either. (7) STATE PRESCRIPTIVE AUTHORITY, WHICH IS THE ONE THAT PUTS THIS SERVICE INSIDE THE PROVIDERS\' LEGAL SCOPE AT ALL. The page names FNP-BC, which is a BOARD CERTIFICATION and not a state authorization — healthcare-reviewer, 2026-10-06. Pennsylvania ties a CRNP\'s practice and prescriptive authority to the specialty registered WITH THE BOARD and requires a written collaborative agreement plus separately granted prescriptive authority; New Jersey prescribing runs under a joint protocol with a collaborating physician unless the APN qualifies for the practice-hours exemption. This repo holds no evidence either provider\'s NJ APN or PA CRNP credential is registered in the FAMILY specialty — the one candidate number, PA SP016195, carries no specialty, and every directory signal in research/ is psychiatric. Ask the practice to confirm family-specialty registration in both states, and that the PA collaborative agreement and the NJ joint protocol cover weight-management prescribing. Nothing on the page changes if the answers are yes. (8) WHICH APPOINTMENT IS THE INTAKE, AND THIS ONE HAS A CONSENT DIMENSION. The weight-management page says "an appointment" five times and never says which. The homepage says "Every new patient starts with the same comprehensive psychiatric evaluation", and /new-patients says it again. Either that is still true — in which case a patient enquiring about weight loss is being psychiatrically assessed and having a psychiatric record created, and the page should say so before they book — or it is no longer true, and the homepage now makes a claim on behalf of a service line that postdates it. There is a billing question underneath: a weight-management intake coded as a comprehensive psychiatric evaluation is an exposure of its own. CLOSE THIS ONE FIRST',
+  'PRE-LAUNCH — MEDICAL WEIGHT MANAGEMENT: SIX FACTS, AND THE PAGE SHIPS WITHOUT ANY OF THEM. /services/weight-management was built on 2026-10-06 from a one-line brief and a competitor\'s flyer. Everything it asserts is either the client\'s own instruction (semaglutide, tirzepatide, weekly injections) or PROVIDERS[].credentials verbatim; everything below is what it had to refuse to say, and each one is a real question a patient asks before booking. (1) IS THIS OPEN TO NEW PATIENTS, or to existing psychiatric patients only, or both? The page cannot say, and the FAQ that would answer it is deliberately absent. This is the one that decides whether the page earns anything. (2) BRAND OR COMPOUNDED? The page names generic molecules only, which is true either way, and names no brand anywhere. If the practice dispenses or prescribes compounded semaglutide or tirzepatide that is a materially different claim with live FDA exposure, and the page would need to say so. (3) IN-OFFICE OR SELF-ADMINISTERED INJECTIONS? `modality` names no delivery mode because of this. The flyer implies a weekly visit; an at-home pen is the more common arrangement; neither is confirmed. (4) PRICE AND TERMS. The client declined an introductory offer on 2026-10-06, so nothing about money ships. If the flyer\'s "10% off your first month" is ever wanted, it needs the monthly price, the term, the expiry, and whether it applies to insurance-billed patients. (5) INSURANCE OR CASH-PAY. The FAQ answers this with what is true of US coverage generally and commits the practice to nothing. (6) DOES IT HOLD FOR BOTH PROVIDERS? app/providers/[slug]/page.tsx lists every SERVICE_PAGES entry on both provider pages, so adding this service has already asserted that both of them offer it. Both hold FNP-BC, so it is plausible for both — but it is the same practice-wide-versus-per-provider question the payer list and the ADHD line both carry, and nobody has answered it for this service either. (7) STATE PRESCRIPTIVE AUTHORITY, WHICH IS THE ONE THAT PUTS THIS SERVICE INSIDE THE PROVIDERS\' LEGAL SCOPE AT ALL. The page names FNP-BC, which is a BOARD CERTIFICATION and not a state authorization — healthcare-reviewer, 2026-10-06. Pennsylvania ties a CRNP\'s practice and prescriptive authority to the specialty registered WITH THE BOARD and requires a written collaborative agreement plus separately granted prescriptive authority; New Jersey prescribing runs under a joint protocol with a collaborating physician unless the APN qualifies for the practice-hours exemption. This repo holds no evidence either provider\'s NJ APN or PA CRNP credential is registered in the FAMILY specialty — the one candidate number, PA SP016195, carries no specialty, and every directory signal in research/ is psychiatric. Ask the practice to confirm family-specialty registration in both states, and that the PA collaborative agreement and the NJ joint protocol cover weight-management prescribing. Nothing on the page changes if the answers are yes. ESCALATED 2026-12-21, AND THIS PART IS NOW BLOCKING RATHER THAN BACKGROUND: /pennsylvania publishes all four services under \'What we provide in Pennsylvania\' and emits all four as Offers under a Service node whose areaServed is the state, so the family-specialty claim is now asserted to Pennsylvania readers in copy AND in structured data, on a route whose only stated modality is video. The repo escalates an open item when the claim it guards starts shipping; this is that. Do not remove the service from the page — get the answer before the route is submitted for indexing, and ask the two telehealth halves alongside it: whether prescriptive authority for each class holds BY VIDEO in Pennsylvania, and whether the collaborative agreement covers it. /pennsylvania is the first route that answers \'can you prescribe\' with \'Yes\' to a reader who will never be in the room. (8) WHICH APPOINTMENT IS THE INTAKE, AND THIS ONE HAS A CONSENT DIMENSION. The weight-management page says "an appointment" five times and never says which. The homepage says "Every new patient starts with the same comprehensive psychiatric evaluation", and /new-patients says it again. Either that is still true — in which case a patient enquiring about weight loss is being psychiatrically assessed and having a psychiatric record created, and the page should say so before they book — or it is no longer true, and the homepage now makes a claim on behalf of a service line that postdates it. There is a billing question underneath: a weight-management intake coded as a comprehensive psychiatric evaluation is an exposure of its own. CLOSE THIS ONE FIRST',
   'Exact legal business name from the LLC formation documents ("Newpoint" vs "New Point")',
   "MAP PIN. OPENED 2026-12-21, when the listing's place record was resolved from the owner account (BUSINESS.listing). Google's pin for this place is 40.2583648, -74.7250653, which is what Maps gives a patient for driving directions, and it sits on the building — the practice is Suite D inside a multi-tenant address. THE ACTION IS ON THE LISTING, NOT IN THIS REPO: ask the practice to drop the pin at the door they want people at, inside the Business Profile. Publishing schema.org `geo` on the site would NOT move that pin and would not change ranking (Google geocodes the postal address and uses the GBP pin for proximity); it is omitted only because a second published coordinate that nobody has checked against the door is a thing to keep in step for no gain. If the pin is ever confirmed, adding `geo` to match it is optional.",
   'CLOSED 2026-12-19 — STREET ADDRESS. Kept, not deleted, because the next person to read lib/schema.ts will want to know what let the address ship. The practice\'s OWN Google Business Profile — which Newpoint manages, verified — publishes 6 Colonial Lake Dr Ste D, Lawrence Township, NJ 08648 with the phone number and domain this file already held. That is the practice making the claim in public, which is the written confirmation this item asked for, and it matches the three directories exactly. Now live in BUSINESS.address, both JSON-LD nodes, the footer and /contact. WHAT IS STILL OPEN from the original item: nothing about this office. The Morrisville PA address is a separate item below. The ORIGINAL ITEM, for the record: NOW THE HIGHEST-VALUE OPEN ITEM: the client has confirmed care is delivered in person as well as by telehealth, so the site claims in-person care and the organization is marked up as a MedicalClinic. Google expects an address on that type, a patient told they can be seen in person has nowhere to go, and Local Pack and Maps eligibility are blocked until it exists. The former "or confirm service-area only" alternative is closed — in-person care is confirmed. EVIDENCE NOW EXISTS: 6 Colonial Lake Drive, Suite D, Lawrence Township (Lawrenceville), NJ 08648 — named by Grow Therapy, Headway and U.S. News, across BOTH providers, and U.S. News pairs it with (609) 527-9438, which is already BUSINESS.phonePrimary. Needs the client to confirm in writing, and to confirm the suite format, before it ships',
@@ -3386,6 +3574,12 @@ function assertTitlesQualified() {
     ['NEW_PATIENTS_PAGE', NEW_PATIENTS_PAGE],
     ['CONTACT_PAGE', CONTACT_PAGE],
     ['PROVIDERS_PAGE', PROVIDERS_PAGE],
+    /* ADDED 2026-12-21, and adding it mattered more than the string it
+       caught. PENNSYLVANIA_PAGE shipped a "Dr." sentence with no practitioner
+       noun, and this assertion did not see it because the constant was not on
+       this list. Every new page-copy constant belongs here the moment it
+       exists; a page whose strings are unchecked is where the next one hides. */
+    ['PENNSYLVANIA_PAGE', PENNSYLVANIA_PAGE],
   ];
 
   const strings: [string, string][] = [];

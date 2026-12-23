@@ -99,6 +99,24 @@ export const NAV = [
 export const CONTACT_AND_FAQ = { label: 'Contact & FAQ', href: '/contact' } as const;
 
 /**
+ * The footer's link to the Pennsylvania page. ADDED 2026-12-21.
+ *
+ * NOT IN NAV, for the reason CONTACT_AND_FAQ is not: the navbar was cleared to
+ * five entries by client decision on 2026-10-01 and adding a sixth would undo
+ * that. A footer lists what a site has, so the link lives there.
+ *
+ * It needs to live SOMEWHERE, though, and that is the point. /pennsylvania is
+ * the page for the second of the two states the practice is licensed in; a page
+ * reachable only from the sitemap is a page search engines discount and readers
+ * never find. This is its site-wide internal link.
+ *
+ * The label is the state, not "Psychiatric care in Pennsylvania": the column
+ * already sits under a practice heading, and the page's own H1 and title carry
+ * the full term.
+ */
+export const PENNSYLVANIA_LINK = { label: 'Care in Pennsylvania', href: '/pennsylvania' } as const;
+
+/**
  * Single CTA intent across the entire site. Never a second label for this
  * action.
  *

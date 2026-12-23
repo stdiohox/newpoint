@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Footer } from '@/components/Footer';
 import { JsonLd } from '@/components/JsonLd';
 import { PageHero } from '@/components/PageHero';
@@ -193,6 +194,31 @@ export default function InsurancePage() {
                       </p>
                     </Reveal>
                   )}
+
+                  {/* ONE CONTEXTUAL LINK, UNDER THE PENNSYLVANIA RUN ONLY.
+                      A reader who has just scanned the PA carriers is the
+                      exact reader with the next question — how care in
+                      Pennsylvania actually works — and /pennsylvania answers
+                      it. The anchor text is the subject of that page rather
+                      than the state's name on its own: a footer link reading
+                      "Pennsylvania", repeated on every route, is boilerplate
+                      and tells a search engine nothing about what it points
+                      at. Matched on the scope string, which is the group's
+                      key in PAYER_GROUPS; if that label is ever reworded the
+                      link disappears rather than attaching to the wrong run. */}
+                  {group.scope === 'Pennsylvania' ? (
+                    <Reveal delay={0.12}>
+                      <p className="text-body text-np-neutral-600 mt-5 max-w-[52ch]">
+                        <Link
+                          href="/pennsylvania"
+                          className="text-np-blue-600 underline underline-offset-4"
+                        >
+                          Psychiatric care in Pennsylvania
+                        </Link>{' '}
+                        — how appointments work, and who is licensed to see you there.
+                      </p>
+                    </Reveal>
+                  ) : null}
                 </div>
               );
             })}
